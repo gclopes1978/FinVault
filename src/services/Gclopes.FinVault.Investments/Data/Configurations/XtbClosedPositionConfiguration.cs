@@ -11,6 +11,10 @@ public class XtbClosedPositionConfiguration
     {
         entity.HasKey(x => x.Id);
 
+        entity.Property(x => x.UserId)
+            .HasMaxLength(450)
+            .IsRequired();
+
         entity.Property(x => x.Instrument)
             .HasMaxLength(128)
             .IsRequired();
@@ -41,8 +45,8 @@ public class XtbClosedPositionConfiguration
         entity.Property(x => x.CloseOrigin)
             .HasMaxLength(128);
 
-        entity.HasIndex(x => x.PositionId);
-        entity.HasIndex(x => x.Ticker);
-        entity.HasIndex(x => x.CloseTimeUtc);
+        entity.HasIndex(x => new { x.UserId, x.PositionId });
+        entity.HasIndex(x => new { x.UserId, x.Ticker });
+        entity.HasIndex(x => new { x.UserId, x.CloseTimeUtc });
     }
 }
