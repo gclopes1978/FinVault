@@ -54,7 +54,12 @@ public static class AuthenticationServiceCollectionExtensions
                 };
             });
 
-        services.AddAuthorization();
+        services.AddAuthorization(options =>
+        {
+            options.AddPolicy("PdfParser", policy =>
+                policy.RequireAuthenticatedUser()
+                    .RequireClaim("finvault:service", "pdf-parser"));
+        });
 
         return services;
     }
