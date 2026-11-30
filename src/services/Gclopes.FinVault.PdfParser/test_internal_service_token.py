@@ -18,7 +18,7 @@ class InternalServiceTokenTests(unittest.TestCase):
         clear=True,
     )
     def test_creates_short_lived_token_for_internal_service_calls(self):
-        token = create_internal_service_token()
+        token = create_internal_service_token("user-001")
 
         claims = jwt.decode(
             token,
@@ -29,6 +29,8 @@ class InternalServiceTokenTests(unittest.TestCase):
         )
 
         self.assertEqual(claims["sub"], "finvault-pdf-parser")
+        self.assertEqual(claims["finvault:service"], "pdf-parser")
+        self.assertEqual(claims["finvault:user_id"], "user-001")
         self.assertGreater(claims["exp"], claims["iat"])
 
 
