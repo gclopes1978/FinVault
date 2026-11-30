@@ -1,5 +1,7 @@
 ﻿using Gclopes.FinVault.PensionPlans.Endpoints.DTO;
+using Gclopes.FinVault.PensionPlans.Data;
 using Gclopes.FinVault.PensionPlans.Services.Interfaces;
+using System.Security.Claims;
 
 namespace Gclopes.FinVault.PensionPlans.Endpoints;
 
@@ -12,36 +14,49 @@ public static class PensionPlansEndpoints
         // bearer authentication configured in Program.cs.
         var movements = app.MapGroup("/api/pension-plans/movements");
 
-        static async Task<IResult> GetAllMovements<T>(Func<Task<IEnumerable<T>>> serviceCall)
-            => Results.Ok(await serviceCall());
+        static async Task<IResult> GetAllMovements<T>(
+            Func<string, Task<IEnumerable<T>>> serviceCall,
+            string userId) =>
+            Results.Ok(await serviceCall(userId));
 
-        movements.MapGet("/funds", (IPensionFundService s) => GetAllMovements(s.GetAllMovementsAsync))
+        movements.MapGet("/funds", (ClaimsPrincipal user, IPensionFundService s) =>
+                GetAllMovements(s.GetAllMovementsAsync, user.GetRequiredOwnerId()))
              .WithName("GetPensionFundMovements")
              .WithTags("PensionFundMovements")
              .RequireAuthorization();
 
-        movements.MapGet("/insurance", (IPensionInsuranceService s) => GetAllMovements(s.GetAllMovementsAsync))
+        movements.MapGet("/insurance", (ClaimsPrincipal user, IPensionInsuranceService s) =>
+                GetAllMovements(s.GetAllMovementsAsync, user.GetRequiredOwnerId()))
              .WithName("GetPensionInsuranceMovements")
              .WithTags("PensionInsuranceMovements")
              .RequireAuthorization();
 
         movements.MapPost("/funds", ImportFundMovementsAsync)
                  .WithName("ImportPensionFundMovements")
-                 .WithTags("PensionFundMovements");
+                 .WithTags("PensionFundMovements")
+                 .RequireAuthorization("PdfParser");
 
         movements.MapPost("/insurance", ImportInsuranceMovementsAsync)
                  .WithName("ImportPensionInsuranceMovements")
-                 .WithTags("PensionInsuranceMovements");
+                 .WithTags("PensionInsuranceMovements")
+                 .RequireAuthorization("PdfParser");
     }
 
     private static async Task<IResult> ImportFundMovementsAsync(
-        PensionFundMovementDto movement,
+        PdfParserImportRequest<PensionFundMovementDto> request,
+        ClaimsPrincipal user,
         IPensionFundService movementService)
     {
-        
+        if (string.IsNullOrWhiteSpace(request.SourceDocumentId) || request.Data is null)
+        {
+            return Results.BadRequest("Request must contain sourceDocumentId and data.");
+        }
+
         try
         {
-            var result = await movementService.ImportFundMovementsAsync(movement);
+            var result = await movementService.ImportFundMovementsAsync(
+                user.GetRequiredOwnerId(),
+                request.Data);
             return Results.Ok(result);
         }
         catch (InvalidOperationException ex)
@@ -59,21 +74,23 @@ public static class PensionPlansEndpoints
         }
     }
 
-    // Handles POST /api/pension-plans/movements
-    // Binds the request body directly as a List<PensionInsuranceMovementDto> because the PDF
-    // parser posts a raw JSON array (no wrapping envelope) - see PensionInsuranceMovementDto.cs.
     private static async Task<IResult> ImportInsuranceMovementsAsync(
-        List<PensionInsuranceMovementDto> movements,
+        PdfParserImportRequest<List<PensionInsuranceMovementDto>> request,
+        ClaimsPrincipal user,
         IPensionInsuranceService movementService)
     {
-        if (movements is null || movements.Count == 0)
+        if (string.IsNullOrWhiteSpace(request.SourceDocumentId) ||
+            request.Data is null ||
+            request.Data.Count == 0)
         {
-            return Results.BadRequest("Request body must contain at least one movement.");
+            return Results.BadRequest("Request must contain sourceDocumentId and at least one movement in data.");
         }
 
         try
         {
-            var result = await movementService.ImportMovementsAsync(movements);
+            var result = await movementService.ImportMovementsAsync(
+                user.GetRequiredOwnerId(),
+                request.Data);
             return Results.Ok(result);
         }
         catch (InvalidOperationException ex)
