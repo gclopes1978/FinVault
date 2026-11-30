@@ -15,11 +15,16 @@ public class PositionConfiguration
             .HasMaxLength(32)
             .IsRequired();
 
+        entity.Property(x => x.UserId)
+            .HasMaxLength(450)
+            .IsRequired();
+
         entity.Property(x => x.Source)
             .IsRequired();
 
         entity.HasIndex(x => new
         {
+            x.UserId,
             x.Symbol,
             x.Source,
             x.AssetClass
