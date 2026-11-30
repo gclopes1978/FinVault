@@ -17,7 +17,7 @@ namespace Gclopes.FinVault.CurrentAccount.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.17")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -39,7 +39,14 @@ namespace Gclopes.FinVault.CurrentAccount.Data.Migrations
                     b.Property<DateTime>("ProcessedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("UserId", "ProcessedAt");
 
                     b.ToTable("BankStatements");
                 });
@@ -79,6 +86,11 @@ namespace Gclopes.FinVault.CurrentAccount.Data.Migrations
                         .HasMaxLength(1)
                         .HasColumnType("nvarchar(1)");
 
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<string>("UserNote")
                         .HasColumnType("nvarchar(max)");
 
@@ -89,9 +101,9 @@ namespace Gclopes.FinVault.CurrentAccount.Data.Migrations
 
                     b.HasIndex("BankStatementId");
 
-                    b.HasIndex("Type");
+                    b.HasIndex("UserId", "Type");
 
-                    b.HasIndex("TransactionDate", "ValueDate");
+                    b.HasIndex("UserId", "TransactionDate", "ValueDate");
 
                     b.ToTable("Movements");
                 });
@@ -125,6 +137,8 @@ namespace Gclopes.FinVault.CurrentAccount.Data.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Timestamp");
 
                     b.ToTable("AuditLogs");
                 });
