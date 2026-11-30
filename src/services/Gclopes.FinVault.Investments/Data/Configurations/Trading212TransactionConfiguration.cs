@@ -15,7 +15,11 @@ public class Trading212TransactionConfiguration
             .HasMaxLength(50)
             .IsRequired();
 
-        entity.HasIndex(x => x.T212Id)
+        entity.Property(x => x.UserId)
+            .HasMaxLength(450)
+            .IsRequired();
+
+        entity.HasIndex(x => new { x.UserId, x.T212Id })
             .IsUnique();
 
         entity.Property(x => x.Action)
@@ -56,5 +60,7 @@ public class Trading212TransactionConfiguration
         entity.Property(x => x.CurrencyCurrencyConversionFee)
             .HasMaxLength(3)
             .IsRequired();
+
+        entity.HasIndex(x => new { x.UserId, x.Time });
     }
 }
