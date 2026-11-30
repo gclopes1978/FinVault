@@ -3,6 +3,7 @@ using Gclopes.FinVault.SavingsCertificates.Data.Entities;
 using Gclopes.FinVault.SavingsCertificates.DTO;
 using Gclopes.FinVault.SavingsCertificates.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace Gclopes.FinVault.SavingsCertificates.Endpoints;
 
@@ -14,28 +15,34 @@ public static class SavingsBondsEndpoints
             .WithName("SavingsBonds")
             .RequireAuthorization();
 
-        group.MapGet("/", GetAllBondsAsync)
+        group.MapGet("/", (ClaimsPrincipal user, SavingsBondDbContext db, IInterestCalculationService calcService, CancellationToken ct) =>
+                GetAllBondsAsync(user.GetRequiredOwnerId(), db, calcService, ct))
             .WithName("GetAllBonds")
             .Produces<List<SavingsBondResponseDto>>(StatusCodes.Status200OK);
 
-        group.MapGet("/{id:guid}/valuation", GetBondValuationAsync)
+        group.MapGet("/{id:guid}/valuation", (Guid id, ClaimsPrincipal user, SavingsBondDbContext db, IInterestCalculationService calcService, CancellationToken ct) =>
+                GetBondValuationAsync(user.GetRequiredOwnerId(), id, db, calcService, ct))
             .WithName("GetBondValuation")
             .Produces<object>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound);
 
-        group.MapPost("/", CreateBondAsync)
+        group.MapPost("/", (SavingsBondCreateDto dto, ClaimsPrincipal user, SavingsBondDbContext db, CancellationToken ct) =>
+                CreateBondAsync(user.GetRequiredOwnerId(), dto, db, ct))
             .WithName("CreateSavingsBond")
             .Produces<SavingsBond>(StatusCodes.Status201Created);
 
-        group.MapDelete("/{id:guid}", DeleteBondAsync)
+        group.MapDelete("/{id:guid}", (Guid id, ClaimsPrincipal user, SavingsBondDbContext db, CancellationToken ct) =>
+                DeleteBondAsync(user.GetRequiredOwnerId(), id, db, ct))
             .WithName("DeleteSavingsBond")
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status404NotFound);
     }
 
-    private static async Task<IResult> GetAllBondsAsync(SavingsBondDbContext db, IInterestCalculationService calcService, CancellationToken ct)
+    private static async Task<IResult> GetAllBondsAsync(string userId, SavingsBondDbContext db, IInterestCalculationService calcService, CancellationToken ct)
     {
-        var bonds = await db.SavingsBonds.ToListAsync(ct);
+        var bonds = await db.SavingsBonds
+            .Where(bond => bond.UserId == userId)
+            .ToListAsync(ct);
 
         var result = new List<SavingsBondResponseDto>(bonds.Count);
         foreach (var bond in bonds)
@@ -56,12 +63,14 @@ public static class SavingsBondsEndpoints
     }
 
     private static async Task<IResult> GetBondValuationAsync(
+        string userId,
         Guid id,
         SavingsBondDbContext db,
         IInterestCalculationService calcService,
         CancellationToken ct)
     {
-        var bond = await db.SavingsBonds.FindAsync([id], ct);
+        var bond = await db.SavingsBonds
+            .FirstOrDefaultAsync(bond => bond.Id == id && bond.UserId == userId, ct);
         if (bond is null) return Results.NotFound(new { message = "Bond not found" });
 
         var currentValue = await calcService.CalculateCurrentValueAsync(bond, ct);
@@ -75,12 +84,13 @@ public static class SavingsBondsEndpoints
         });
     }
 
-    private static async Task<IResult> CreateBondAsync(SavingsBondCreateDto dto, SavingsBondDbContext db, CancellationToken ct)
+    private static async Task<IResult> CreateBondAsync(string userId, SavingsBondCreateDto dto, SavingsBondDbContext db, CancellationToken ct)
     {
         // Map the DTO to the entity
         var bond = new SavingsBond
         {
             Id = Guid.NewGuid(), // Generate the ID here
+            UserId = userId,
             Series = dto.Series,
             BaseRate = dto.BaseRate,
             SubscriptionDate = dto.SubscriptionDate,
@@ -94,9 +104,10 @@ public static class SavingsBondsEndpoints
         return Results.Created($"/api/savings-bonds/{bond.Id}", bond);
     }
 
-    private static async Task<IResult> DeleteBondAsync(Guid id, SavingsBondDbContext db, CancellationToken ct)
+    private static async Task<IResult> DeleteBondAsync(string userId, Guid id, SavingsBondDbContext db, CancellationToken ct)
     {
-        var bond = await db.SavingsBonds.FindAsync([id], ct);
+        var bond = await db.SavingsBonds
+            .FirstOrDefaultAsync(bond => bond.Id == id && bond.UserId == userId, ct);
         if (bond is null) return Results.NotFound();
 
         db.SavingsBonds.Remove(bond);
