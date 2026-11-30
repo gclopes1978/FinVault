@@ -1,6 +1,8 @@
 ﻿using Gclopes.FinVault.CurrentAccount.Endpoints.DTO;
+using Gclopes.FinVault.CurrentAccount.Data;
 using Gclopes.FinVault.CurrentAccount.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace Gclopes.FinVault.CurrentAccount.Endpoints;
 
@@ -33,18 +35,21 @@ public static class MovementEndpoints
 
         group.MapPost("/", RegisterStatementAsync)
             .WithName("RegisterStatement")
-            .RequireAuthorization();
+            .RequireAuthorization("PdfParser");
     }
 
-    private static async Task<IResult> GetAvailableYearsAsync(IMovementService movementService)
+    private static async Task<IResult> GetAvailableYearsAsync(
+        ClaimsPrincipal user,
+        IMovementService movementService)
     {
-        List<int> years = await movementService.GetAvailableYearsAsync();
+        List<int> years = await movementService.GetAvailableYearsAsync(user.GetRequiredOwnerId());
 
         return Results.Ok(years);
     }
 
     private static async Task<IResult> GetTotalsByMonthAndYearAsync(
         int year,
+        ClaimsPrincipal user,
         IMovementService movementService,
         ILoggerFactory loggerFactory)
     {
@@ -55,7 +60,7 @@ public static class MovementEndpoints
             logger.LogInformation("Getting totals for year {Year}.", year);
         }
 
-        var result = await movementService.GetTotalsByYearMonthResponse(year);
+        var result = await movementService.GetTotalsByYearMonthResponse(user.GetRequiredOwnerId(), year);
 
         return Results.Ok(result);
     }
@@ -63,6 +68,7 @@ public static class MovementEndpoints
 
     private static async Task<IResult> GetMovementsAsync(
         [AsParameters] MovementQueryParameters query,
+        ClaimsPrincipal user,
         IMovementService movementService,
         ILoggerFactory loggerFactory)
     {
@@ -71,7 +77,7 @@ public static class MovementEndpoints
 
         
 
-        var result = await movementService.GetMovementsAsync(query);
+        var result = await movementService.GetMovementsAsync(user.GetRequiredOwnerId(), query);
         if (logger.IsEnabled(LogLevel.Debug))
         {
             logger.LogDebug("Retrieved {Count} movements.", result.Items?.Count ?? 0);
@@ -81,6 +87,7 @@ public static class MovementEndpoints
 
     private static async Task<IResult> GetMovementTotalsAsync(
         [AsParameters] MovementQueryParameters query,
+        ClaimsPrincipal user,
         IMovementService movementService,
         ILoggerFactory loggerFactory)
     {
@@ -88,7 +95,7 @@ public static class MovementEndpoints
         logger.LogInformation("Getting movement totals.");
 
 
-        var result = await movementService.GetMovementTotalsAsync(query);
+        var result = await movementService.GetMovementTotalsAsync(user.GetRequiredOwnerId(), query);
 
         return Results.Ok(result);
     }
@@ -96,6 +103,7 @@ public static class MovementEndpoints
     private static async Task<IResult> UpdateMovementNoteAsync(
         Guid id,
         [FromBody] UpdateNoteRequest request,
+        ClaimsPrincipal user,
         IMovementService movementService)
     {
         if (string.IsNullOrWhiteSpace(request.Note))
@@ -104,6 +112,7 @@ public static class MovementEndpoints
         }
 
         var updated = await movementService.UpdateNoteAsync(
+            user.GetRequiredOwnerId(),
             id,
             request.Note);
 
@@ -114,11 +123,14 @@ public static class MovementEndpoints
 
     private static async Task<IResult> RegisterStatementAsync(
         BankStatementPayloadDto request,
+        ClaimsPrincipal user,
         IMovementService movementService)
     {
         try
         {
-            var result = await movementService.RegisterBankStatementAsync(request);
+            var result = await movementService.RegisterBankStatementAsync(
+                user.GetRequiredOwnerId(),
+                request);
 
             return Results.Ok(result);
         }
