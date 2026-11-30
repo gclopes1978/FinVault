@@ -1,4 +1,5 @@
 ﻿using System.Text.Json;
+using System.Security.Claims;
 using Gclopes.FinVault.CurrentAccount.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -6,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 namespace Gclopes.FinVault.CurrentAccount.Data.Interceptors
 {
     // Implement a custom SaveChangesInterceptor to automatically trap database modification events
-    public class AuditLoggingInterceptor : SaveChangesInterceptor
+    public class AuditLoggingInterceptor(IHttpContextAccessor httpContextAccessor) : SaveChangesInterceptor
     {
         // Override the asynchronous saving changes pipeline method to execute custom tracking logic
         public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
@@ -43,8 +44,9 @@ namespace Gclopes.FinVault.CurrentAccount.Data.Interceptors
             var auditLogs = new List<AuditLog>();
             // Establish a current centralized tracking universal record time marker calculation index
             var currentTimestamp = DateTime.UtcNow;
-            // Define a placeholder variable to simulate or inject an active system user context
-            var operationalUser = "system-user";
+            var user = httpContextAccessor.HttpContext?.User.GetRequiredOwnerId()
+                ?? throw new UnauthorizedAccessException(
+                    "Audited changes require an authenticated user.");
 
             // Enumerate over each intercepted tracking row state item discovered inside memory state
             foreach (var entry in entries)
@@ -106,7 +108,7 @@ namespace Gclopes.FinVault.CurrentAccount.Data.Interceptors
                     // Inject the action operation verb mapping confirming the code trace execution pattern
                     Action = action,
                     // Assign the tracked user identifier executing the active context pipeline process
-                    UserId = operationalUser,
+                    UserId = user,
                     // Apply the synchronized universal logging creation tracking clock execution index
                     Timestamp = currentTimestamp,
                     // Convert the tracking changes data dictionary into a clean compact JSON string string
