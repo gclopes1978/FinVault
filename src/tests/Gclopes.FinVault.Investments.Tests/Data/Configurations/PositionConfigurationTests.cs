@@ -28,6 +28,7 @@ public class PositionConfigurationTests
 
         // Assert
         propertyNames.Should().BeEquivalentTo(
+            "UserId",
             "Symbol",
             "Source",
             "AssetClass");
