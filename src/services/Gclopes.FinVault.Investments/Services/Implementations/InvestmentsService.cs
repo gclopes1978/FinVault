@@ -13,15 +13,17 @@ public class InvestmentsService(
     ILogger<InvestmentsService> logger) : IInvestmentsService
 {
 
-    public async Task<List<PortfolioDto>> GetPortfolioAsync(CancellationToken cancellationToken = default)
+    public async Task<List<PortfolioDto>> GetPortfolioAsync(string userId, CancellationToken cancellationToken = default)
     {
         var xtbPositions = await CalculateXtbPositionsAsync(
+            userId,
             cancellationToken);
 
         var trading212Positions = await CalculateTrading212PositionsAsync(
+            userId,
             cancellationToken);
 
-        var cryptoPositions = await CalculateTrading212CryptoPositionsAsync(cancellationToken);
+        var cryptoPositions = await CalculateTrading212CryptoPositionsAsync(userId, cancellationToken);
 
         var positions = xtbPositions
             .Concat(trading212Positions)
@@ -44,16 +46,18 @@ public class InvestmentsService(
         })];
     }
 
-    public async Task<List<TransactionDto>> GetPortfolioHistoryAsync(CancellationToken cancellationToken = default)
+    public async Task<List<TransactionDto>> GetPortfolioHistoryAsync(string userId, CancellationToken cancellationToken = default)
     {
         // 1. Buscar transações da XTB (Tabela Raw)
         var xtbTransactions = await dbContext.XtbTransactions
             .AsNoTracking()
+            .Where(t => t.UserId == userId)
             .ToListAsync(cancellationToken);
 
         // 2. Buscar transações da Trading 212 (Tabela Raw)
         var t212Transactions = await dbContext.Trading212Transactions
             .AsNoTracking()
+            .Where(t => t.UserId == userId)
             .ToListAsync(cancellationToken);
 
         // 3. Mapear XTB para o DTO comum
@@ -92,6 +96,7 @@ public class InvestmentsService(
     }
 
     public async Task<int> ImportXtbExcelAsync(
+        string userId,
         Stream xlsxStream,
         CancellationToken cancellationToken = default)
     {
@@ -100,14 +105,17 @@ public class InvestmentsService(
             cancellationToken);
 
         var existingOperationIds = await dbContext.XtbCashOperations
+            .Where(x => x.UserId == userId)
             .Select(x => x.OperationId)
             .ToHashSetAsync(cancellationToken);
 
         var existingPositionIds = await dbContext.XtbClosedPositions
+            .Where(x => x.UserId == userId)
             .Select(x => x.PositionId)
             .ToHashSetAsync(cancellationToken);
 
         var existingInstrumentPositions = await dbContext.XtbOpenPositions
+            .Where(x => x.UserId == userId)
             .Select(x => x.InstrumentPosition)
             .ToHashSetAsync(cancellationToken);
 
@@ -125,10 +133,16 @@ public class InvestmentsService(
 
 
         foreach (var operation in newCashOperations)
+        {
+            operation.UserId = userId;
             operation.CreatedAt = DateTime.UtcNow;
+        }
 
         foreach (var position in newClosedPositions)
+        {
+            position.UserId = userId;
             position.CreatedAt = DateTime.UtcNow;
+        }
 
         await dbContext.XtbCashOperations.AddRangeAsync(
             newCashOperations,
@@ -139,7 +153,10 @@ public class InvestmentsService(
             cancellationToken);
 
         foreach (var position in newOpenPositions)
+        {
+            position.UserId = userId;
             position.CreatedAt = DateTime.UtcNow;
+        }
 
         await dbContext.XtbOpenPositions.AddRangeAsync(newOpenPositions, cancellationToken);
 
@@ -157,6 +174,7 @@ public class InvestmentsService(
     }
 
     public async Task<int> ImportTrading212StatementAsync(
+        string userId,
         Trading212StatementImportRequest request,
         CancellationToken cancellationToken = default)
     {
@@ -174,7 +192,8 @@ public class InvestmentsService(
         var dataJson = request.Data.GetRawText();
         var statement = await dbContext.Trading212PdfStatements
             .SingleOrDefaultAsync(
-                item => item.SourceDocumentId == request.SourceDocumentId,
+                item => item.UserId == userId &&
+                    item.SourceDocumentId == request.SourceDocumentId,
                 cancellationToken);
 
         if (statement is null)
@@ -182,6 +201,7 @@ public class InvestmentsService(
             statement = new Trading212PdfStatement
             {
                 SourceDocumentId = request.SourceDocumentId,
+                UserId = userId,
                 DataJson = dataJson,
                 ImportedAtUtc = DateTime.UtcNow
             };
@@ -195,10 +215,13 @@ public class InvestmentsService(
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        logger.LogInformation(
+        if(logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation(
             "Persisted Trading 212 statement {SourceDocumentId} with {RecordCount} extracted records.",
             request.SourceDocumentId,
             recordCount);
+        }
 
         return recordCount;
     }
@@ -256,10 +279,12 @@ public class InvestmentsService(
     }
 
     private async Task<List<Position>> CalculateTrading212PositionsAsync(
+    string userId,
     CancellationToken cancellationToken)
     {
         var transactions = await dbContext.Trading212Transactions
             .AsNoTracking()
+            .Where(t => t.UserId == userId)
             .Where(t =>
                 t.Action == "Market buy" ||
                 t.Action == "Market sell")
@@ -299,6 +324,7 @@ public class InvestmentsService(
             positions.Add(new Position
             {
                 Symbol = group.Key.Ticker,
+                UserId = userId,
                 Isin = group.Key.Isin,
                 Source = BrokerSource.Trading212,
                 Quantity = quantity,
@@ -313,10 +339,12 @@ public class InvestmentsService(
     }
 
     private async Task<List<Position>> CalculateTrading212CryptoPositionsAsync(
+    string userId,
     CancellationToken cancellationToken)
     {
         var transactions = await dbContext.Trading212CryptoTransactions
             .AsNoTracking()
+            .Where(t => t.UserId == userId)
             .OrderBy(t => t.Time)
             .ToListAsync(cancellationToken);
 
@@ -351,6 +379,7 @@ public class InvestmentsService(
             positions.Add(new Position
             {
                 Symbol = group.Key,
+                UserId = userId,
                 Source = BrokerSource.Trading212,
                 AssetClass = AssetClass.Crypto,
                 Quantity = quantity,
@@ -364,10 +393,13 @@ public class InvestmentsService(
         return positions;
     }
 
-    private async Task<List<Position>> CalculateXtbPositionsAsync(CancellationToken cancellationToken)
+    private async Task<List<Position>> CalculateXtbPositionsAsync(
+        string userId,
+        CancellationToken cancellationToken)
     {
         var positions = await dbContext.XtbOpenPositions
             .AsNoTracking()
+            .Where(p => p.UserId == userId)
             .ToListAsync(cancellationToken);
 
         return [.. positions
@@ -376,6 +408,7 @@ public class InvestmentsService(
             .Select(group => new Position
             {
                 Symbol = group.Key,
+                UserId = userId,
                 Source = BrokerSource.XTB,
                 Quantity = group.Sum(p => p.Volume),
                 AverageCost = group.Sum(p => p.Volume * p.OpenPrice) /
