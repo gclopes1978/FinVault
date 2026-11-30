@@ -8,6 +8,7 @@ import { Observable, Subject } from 'rxjs';
 import { environment } from '../../environments/environment';
 // Import the shape of the payload the hub sends
 import { UploadHistoryItem } from './pdf-upload.service';
+import { AuthService } from './auth.service';
 
 @Injectable({
   providedIn: 'root'
@@ -15,6 +16,8 @@ import { UploadHistoryItem } from './pdf-upload.service';
 export class DocumentProcessingHubService {
   private hubConnection: signalR.HubConnection | null = null;
   private readonly documentProcessed = new Subject<UploadHistoryItem>();
+
+  constructor(private readonly authService: AuthService) {}
 
   // Emits every time DocumentIngestion reports a document as finished processing
   // (success or error), pushed live by the "documentProcessed" hub event.
@@ -32,7 +35,9 @@ export class DocumentProcessingHubService {
       // Reached through the Gateway's existing document-ingestion route/transform
       // (/api/v1/document/{**catch-all} -> /api/document/{**catch-all}), so no extra
       // Gateway configuration is needed beyond what /v1/document/upload already uses.
-      .withUrl(`${environment.gatewayUrl}/v1/document/hub`, { withCredentials: false })
+      .withUrl(`${environment.gatewayUrl}/v1/document/hub`, {
+        accessTokenFactory: () => this.authService.getToken() ?? ''
+      })
       .withAutomaticReconnect()
       .build();
 
@@ -47,7 +52,13 @@ export class DocumentProcessingHubService {
 
   // Close the SignalR connection (e.g. when leaving the PDF Upload Centre page).
   public disconnect(): void {
-    this.hubConnection?.stop();
+    const connection = this.hubConnection;
     this.hubConnection = null;
+
+    if (connection) {
+      void connection.stop().catch((error) => {
+        console.error('[DocumentProcessingHub] Disconnection failed:', error);
+      });
+    }
   }
 }
