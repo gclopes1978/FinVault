@@ -10,7 +10,7 @@ namespace Gclopes.FinVault.PensionPlans.Services.Implementations;
 // Gclopes.FinVault.CurrentAccount.Services.Implementations.MovementService).
 public class PensionInsuranceService(ApplicationDbContext context) : IPensionInsuranceService
 {
-    public async Task<ImportPensionInsuranceMovementsResponse> ImportMovementsAsync(IEnumerable<PensionInsuranceMovementDto> movements)
+    public async Task<ImportPensionInsuranceMovementsResponse> ImportMovementsAsync(string userId, IEnumerable<PensionInsuranceMovementDto> movements)
     {
         var movementsList = movements.ToList();
 
@@ -23,6 +23,7 @@ public class PensionInsuranceService(ApplicationDbContext context) : IPensionIns
         // and Date is enough to uniquely identify a real duplicate re-import without rejecting
         // two different months' closing entries.
         var existingKeys = await context.PensionInsuranceMovement
+            .Where(e => e.UserId == userId)
             .Select(e => new { e.Movement, e.Date, e.Balance })
             .ToListAsync();
 
@@ -51,6 +52,7 @@ public class PensionInsuranceService(ApplicationDbContext context) : IPensionIns
             entitiesToAdd.Add(new PensionInsuranceMovementEntity
             {
                 Id = Guid.NewGuid(),
+                UserId = userId,
                 Movement = dto.Movement,
                 Receipt = dto.Receipt,
                 Date = dto.Date,
@@ -75,9 +77,10 @@ public class PensionInsuranceService(ApplicationDbContext context) : IPensionIns
         return new ImportPensionInsuranceMovementsResponse(imported, skipped, DateTime.UtcNow);
     }
 
-    public async Task<IEnumerable<PensionInsuranceMovementResponse>> GetAllMovementsAsync()
+    public async Task<IEnumerable<PensionInsuranceMovementResponse>> GetAllMovementsAsync(string userId)
     {
         var movements = await context.PensionInsuranceMovement
+            .Where(m => m.UserId == userId)
             .OrderBy(m => m.Date)
             .ToListAsync();
 
