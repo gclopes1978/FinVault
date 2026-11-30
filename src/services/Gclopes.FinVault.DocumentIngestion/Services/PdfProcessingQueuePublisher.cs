@@ -64,13 +64,14 @@ public class PdfProcessingQueuePublisher(IConfiguration configuration) : IPdfPro
         }
     }
 
-    public async Task PublishAsync(Guid documentId, string fileName, byte[] fileBytes, CancellationToken cancellationToken = default)
+    public async Task PublishAsync(Guid documentId, string userId, string fileName, byte[] fileBytes, CancellationToken cancellationToken = default)
     {
         var channel = await GetChannelAsync(cancellationToken);
 
         var message = new
         {
             sourceDocumentId = documentId.ToString(),
+            userId,
             filename = fileName,
             // The Python consumer base64-decodes this field before opening it with pdfplumber.
             bytes = Convert.ToBase64String(fileBytes)
