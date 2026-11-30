@@ -15,11 +15,12 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         modelBuilder.Entity<UploadedDocument>(entity =>
         {
             entity.HasKey(e => e.Id);
+            entity.Property(e => e.UserId).IsRequired().HasMaxLength(450);
             entity.Property(e => e.FileName).IsRequired().HasMaxLength(260);
             entity.Property(e => e.DocumentType).HasMaxLength(100);
             entity.Property(e => e.ErrorMessage).HasMaxLength(1000);
             entity.Property(e => e.UploadedAt).IsRequired();
-            entity.HasIndex(e => e.UploadedAt);
+            entity.HasIndex(e => new { e.UserId, e.UploadedAt });
         });
 
         base.OnModelCreating(modelBuilder);
