@@ -8,9 +8,10 @@ namespace Gclopes.FinVault.PensionPlans.Services.Implementations
 {
     public class PensionFundService(ApplicationDbContext context, ILogger<PensionFundService> logger) : IPensionFundService
     {
-        public async Task<IEnumerable<PensionFundMovementResponse>> GetAllMovementsAsync()
+        public async Task<IEnumerable<PensionFundMovementResponse>> GetAllMovementsAsync(string userId)
         {
             var movements = await context.PensionFundMovement
+            .Where(m => m.UserId == userId)
             .OrderBy(m => m.Date)
             .ToListAsync();
 
@@ -24,7 +25,7 @@ namespace Gclopes.FinVault.PensionPlans.Services.Implementations
             ));
         }
 
-        public async Task<ImportFundPensionMovementResponse> ImportFundMovementsAsync(PensionFundMovementDto movement)
+        public async Task<ImportFundPensionMovementResponse> ImportFundMovementsAsync(string userId, PensionFundMovementDto movement)
         {
             // Basic validation — quantities/prices should never be negative for this instrument
             if(!PensionFundMovementValidator.IsValid(movement, out var errorMessage))
@@ -40,6 +41,7 @@ namespace Gclopes.FinVault.PensionPlans.Services.Implementations
             // Idempotency check: avoid importing the same movement twice when the same
             // PDF statement gets reprocessed (parser has no stable external ID to key on)
             var alreadyExists = await context.PensionFundMovement.AnyAsync(m =>
+                m.UserId == userId &&
                 m.Date == movement.Date &&
                 m.Quantity == movement.Quantity &&
                 m.UnitPrice == movement.UnitPrice &&
@@ -59,6 +61,7 @@ namespace Gclopes.FinVault.PensionPlans.Services.Implementations
             var entity = new PensionFundMovementEntity
             {
                 Id = Guid.NewGuid(),
+                UserId = userId,
                 Date = movement.Date,
                 Quantity = movement.Quantity,
                 UnitPrice = movement.UnitPrice,
