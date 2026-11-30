@@ -3,6 +3,7 @@
 public class Trading212Transaction
 {
     public int Id { get; set; } // Chave Primária gerada pela BD
+    public string UserId { get; set; } = string.Empty;
     public string T212Id { get; set; } = string.Empty; // O ID que vem do CSV da T212
 
     public string Action { get; set; } = string.Empty; // Market buy, Market sell, Dividend, etc.
