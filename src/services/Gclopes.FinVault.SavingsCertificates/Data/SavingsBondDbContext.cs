@@ -18,6 +18,8 @@ public class SavingsBondDbContext(DbContextOptions<SavingsBondDbContext> options
         {
             entity.ToTable("SavingsBonds");
             entity.HasKey(e => e.Id);
+            entity.Property(e => e.UserId).IsRequired().HasMaxLength(450);
+            entity.HasIndex(e => new { e.UserId, e.SubscriptionDate });
             entity.Property(e => e.Series).IsRequired().HasMaxLength(1);
             entity.Property(e => e.BaseRate).HasPrecision(18, 5);
             entity.Property(e => e.SubscriptionDate).HasColumnType("date");
