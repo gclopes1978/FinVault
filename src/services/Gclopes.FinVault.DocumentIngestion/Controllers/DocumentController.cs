@@ -6,11 +6,14 @@ using Gclopes.FinVault.DocumentIngestion.Data;
 using Gclopes.FinVault.DocumentIngestion.Hubs;
 using Gclopes.FinVault.DocumentIngestion.Models;
 using Gclopes.FinVault.DocumentIngestion.Services;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Gclopes.FinVault.DocumentIngestion.Controllers;
 
 [ApiController]
 [Route("api/document")]
+[Authorize]
 public class DocumentController(
     IPublishEndpoint publishEndpoint,
     IPdfProcessingQueuePublisher pdfProcessingQueuePublisher,
@@ -32,6 +35,7 @@ public class DocumentController(
         // Single identifier for this document, used both as the stored filename prefix and as
         // Idempotency key that downstream services use to identify duplicate requests.
         var documentId = Guid.NewGuid();
+        var userId = User.GetRequiredOwnerId();
 
         // Define a storage path
         var filePath = Path.Combine(_storagePath, $"{documentId}_{file.FileName}");
@@ -57,6 +61,7 @@ public class DocumentController(
         dbContext.UploadedDocuments.Add(new UploadedDocument
         {
             Id = documentId,
+            UserId = userId,
             FileName = file.FileName,
             FileSizeBytes = fileBytes.LongLength,
             DocumentType = documentType,
@@ -71,7 +76,7 @@ public class DocumentController(
         // Bridge into the raw queue the PdfParser Python service actually consumes from, carrying
         // the same documentId so it is forwarded downstream as sourceDocumentId and reported back
         // to MarkCompleted below once processing finishes.
-        await pdfProcessingQueuePublisher.PublishAsync(documentId, file.FileName, fileBytes);
+        await pdfProcessingQueuePublisher.PublishAsync(documentId, userId, file.FileName, fileBytes);
 
         logger.LogInformation("File {FileName} uploaded (documentId {DocumentId}) and dispatched for processing.", file.FileName, documentId);
 
@@ -82,9 +87,12 @@ public class DocumentController(
     // whether it succeeded or failed. Not routed through the Gateway: PdfParser calls this
     // directly over the internal Docker network.
     [HttpPost("{id:guid}/completed")]
+    [Authorize(Policy = "PdfParser")]
     public async Task<IActionResult> MarkCompleted(Guid id, [FromBody] DocumentProcessingCompletedRequest request)
     {
-        var document = await dbContext.UploadedDocuments.FindAsync(id);
+        var document = await dbContext.UploadedDocuments
+            .FirstOrDefaultAsync(
+                item => item.Id == id && item.UserId == User.GetRequiredOwnerId());
         if (document is null)
         {
             logger.LogWarning("Received completion callback for unknown documentId {DocumentId}.", id);
@@ -110,7 +118,8 @@ public class DocumentController(
 
         // Push the updated record to every connected PDF Upload Centre client so the import
         // history table updates live, without the frontend needing to poll for it.
-        await hubContext.Clients.All.SendAsync("documentProcessed", new
+        await hubContext.Clients.Group(DocumentProcessingHub.GetUserGroup(document.UserId))
+            .SendAsync("documentProcessed", new
         {
             document.Id,
             document.FileName,
@@ -133,6 +142,7 @@ public class DocumentController(
         var boundedTake = Math.Clamp(take, 1, 100);
 
         var items = await dbContext.UploadedDocuments
+            .Where(document => document.UserId == User.GetRequiredOwnerId())
             .OrderByDescending(d => d.UploadedAt)
             .Take(boundedTake)
             .Select(d => new
