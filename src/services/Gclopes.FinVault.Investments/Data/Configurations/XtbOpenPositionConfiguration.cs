@@ -11,6 +11,10 @@ public class XtbOpenPositionConfiguration
     {
         entity.HasKey(x => x.Id);
 
+        entity.Property(x => x.UserId)
+            .HasMaxLength(450)
+            .IsRequired();
+
         entity.Property(x => x.Product)
             .HasMaxLength(128)
             .IsRequired();
@@ -31,8 +35,10 @@ public class XtbOpenPositionConfiguration
             .HasMaxLength(64)
             .IsRequired();
 
-        entity.HasIndex(x => x.Ticker);
+        entity.HasIndex(x => new { x.UserId, x.InstrumentPosition })
+            .IsUnique();
 
-        entity.HasIndex(x => x.OpenTimeUtc);
+        entity.HasIndex(x => new { x.UserId, x.Ticker });
+        entity.HasIndex(x => new { x.UserId, x.OpenTimeUtc });
     }
 }
