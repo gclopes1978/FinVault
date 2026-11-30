@@ -27,6 +27,7 @@ public class InvestmentsServiceTests
         dbContext.Trading212CryptoTransactions.Add(
             new Trading212CryptoTransaction
             {
+                UserId = "user-001",
                 ExecutionId = "EXEC-001",
                 OrderId = "ORDER-001",
                 AssetSymbol = "BTC",
@@ -49,7 +50,7 @@ public class InvestmentsServiceTests
             logger);
 
         // Act
-        var result = await service.GetPortfolioAsync(TestContext.Current.CancellationToken);
+        var result = await service.GetPortfolioAsync("user-001", TestContext.Current.CancellationToken);
 
         // Assert
         result.Should().ContainSingle();
@@ -81,6 +82,7 @@ public class InvestmentsServiceTests
         dbContext.Trading212CryptoTransactions.AddRange(
             new Trading212CryptoTransaction
             {
+                UserId = "user-001",
                 ExecutionId = "EXEC-001",
                 OrderId = "ORDER-001",
                 AssetSymbol = "BTC",
@@ -92,6 +94,7 @@ public class InvestmentsServiceTests
             },
             new Trading212CryptoTransaction
             {
+                UserId = "user-001",
                 ExecutionId = "EXEC-002",
                 OrderId = "ORDER-002",
                 AssetSymbol = "BTC",
@@ -111,7 +114,7 @@ public class InvestmentsServiceTests
             Mock.Of<ILogger<InvestmentsService>>());
 
         // Act
-        var result = await service.GetPortfolioAsync(cancellationToken);
+        var result = await service.GetPortfolioAsync("user-001", cancellationToken);
 
         // Assert
         result.Should().ContainSingle();
@@ -141,6 +144,7 @@ public class InvestmentsServiceTests
         dbContext.Trading212CryptoTransactions.AddRange(
             new Trading212CryptoTransaction
             {
+                UserId = "user-001",
                 ExecutionId = "EXEC-001",
                 OrderId = "ORDER-001",
                 AssetSymbol = "BTC",
@@ -152,6 +156,7 @@ public class InvestmentsServiceTests
             },
             new Trading212CryptoTransaction
             {
+                UserId = "user-001",
                 ExecutionId = "EXEC-002",
                 OrderId = "ORDER-002",
                 AssetSymbol = "BTC",
@@ -171,7 +176,7 @@ public class InvestmentsServiceTests
             Mock.Of<ILogger<InvestmentsService>>());
 
         // Act
-        var result = await service.GetPortfolioAsync(cancellationToken);
+        var result = await service.GetPortfolioAsync("user-001", cancellationToken);
 
         // Assert
         result.Should().BeEmpty();
@@ -193,6 +198,7 @@ public class InvestmentsServiceTests
         dbContext.Trading212CryptoTransactions.AddRange(
             new Trading212CryptoTransaction
             {
+                UserId = "user-001",
                 ExecutionId = "EXEC-001",
                 OrderId = "ORDER-001",
                 AssetSymbol = "BTC",
@@ -204,6 +210,7 @@ public class InvestmentsServiceTests
             },
             new Trading212CryptoTransaction
             {
+                UserId = "user-001",
                 ExecutionId = "EXEC-002",
                 OrderId = "ORDER-002",
                 AssetSymbol = "ETH",
@@ -222,7 +229,7 @@ public class InvestmentsServiceTests
             Mock.Of<ILogger<InvestmentsService>>());
 
         // Act
-        var result = await service.GetPortfolioAsync(cancellationToken);
+        var result = await service.GetPortfolioAsync("user-001", cancellationToken);
 
         // Assert
         result.Should().HaveCount(2);
@@ -255,6 +262,7 @@ public class InvestmentsServiceTests
         dbContext.Trading212CryptoTransactions.AddRange(
             new Trading212CryptoTransaction
             {
+                UserId = "user-001",
                 ExecutionId = "EXEC-001",
                 OrderId = "ORDER-001",
                 AssetSymbol = "BTC",
@@ -266,6 +274,7 @@ public class InvestmentsServiceTests
             },
             new Trading212CryptoTransaction
             {
+                UserId = "user-001",
                 ExecutionId = "EXEC-002",
                 OrderId = "ORDER-002",
                 AssetSymbol = "BTC",
@@ -277,6 +286,7 @@ public class InvestmentsServiceTests
             },
             new Trading212CryptoTransaction
             {
+                UserId = "user-001",
                 ExecutionId = "EXEC-003",
                 OrderId = "ORDER-003",
                 AssetSymbol = "BTC",
@@ -295,7 +305,7 @@ public class InvestmentsServiceTests
             Mock.Of<ILogger<InvestmentsService>>());
 
         // Act
-        var result = await service.GetPortfolioAsync(cancellationToken);
+        var result = await service.GetPortfolioAsync("user-001", cancellationToken);
 
         // Assert
         result.Should().ContainSingle();
