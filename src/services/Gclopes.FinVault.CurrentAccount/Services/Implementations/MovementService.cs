@@ -13,7 +13,7 @@ public class MovementService(ApplicationDbContext context, IMemoryCache cache) :
 {
     // The list of years only changes when a new bank statement is imported, so it is served
     // from memory instead of re-querying the Movements table on every dropdown load.
-    private const string AvailableYearsCacheKey = "movements:available-years";
+    private const string AvailableYearsCacheKeyPrefix = "movements:available-years";
 
     private static readonly TimeSpan AvailableYearsCacheDuration = TimeSpan.FromMinutes(30);
 
@@ -22,10 +22,12 @@ public class MovementService(ApplicationDbContext context, IMemoryCache cache) :
     private static readonly TimeSpan EmptyYearsCacheDuration = TimeSpan.FromSeconds(15);
 
 
-    public async Task<PagedResult<MovementResponse>> GetMovementsAsync(MovementQueryParameters query)
+    public async Task<PagedResult<MovementResponse>> GetMovementsAsync(string userId, MovementQueryParameters query)
     {
         // AsNoTracking: this is a read-only projection, so skip EF's change-tracking overhead
-        var filtered = ApplyDateFilters(context.Movements.AsNoTracking(), query);
+        var filtered = ApplyDateFilters(
+            context.Movements.AsNoTracking().Where(m => m.UserId == userId),
+            query);
 
         // COUNT is done against the filtered set in SQL, not by materializing rows
         var totalCount = await filtered.CountAsync();
@@ -52,9 +54,11 @@ public class MovementService(ApplicationDbContext context, IMemoryCache cache) :
         return new PagedResult<MovementResponse>(items, query.Page, query.PageSize, totalCount);
     }
 
-    public async Task<MovementTotalsResponse> GetMovementTotalsAsync(MovementQueryParameters query)
+    public async Task<MovementTotalsResponse> GetMovementTotalsAsync(string userId, MovementQueryParameters query)
     {
-        var filtered = ApplyDateFilters(context.Movements.AsNoTracking(), query);
+        var filtered = ApplyDateFilters(
+            context.Movements.AsNoTracking().Where(m => m.UserId == userId),
+            query);
 
         // Credits and debits are grouped by Type in a single round trip instead of one SUM query
         // per type. Type is only ever "C" or "D", so this returns at most two rows.
@@ -77,6 +81,7 @@ public class MovementService(ApplicationDbContext context, IMemoryCache cache) :
         // the query above because that one is filtered, so it stays a separate round trip.
         var currentBalance = await context.Movements
             .AsNoTracking()
+            .Where(m => m.UserId == userId)
             .OrderByDescending(m => m.TransactionDate)
             .ThenByDescending(m => m.ValueDate)
             .Select(m => (decimal?)m.Balance)
@@ -104,7 +109,7 @@ public class MovementService(ApplicationDbContext context, IMemoryCache cache) :
         return source;
     }
 
-    public async Task<BankStatementResponse> RegisterBankStatementAsync(BankStatementPayloadDto dto)
+    public async Task<BankStatementResponse> RegisterBankStatementAsync(string userId, BankStatementPayloadDto dto)
     {
         // 1. Validação de Domínio (usando o BalanceCalculator que criámos)
         // Extraímos os dados para uma forma simples (tupla) que o Domain entende
@@ -122,6 +127,7 @@ public class MovementService(ApplicationDbContext context, IMemoryCache cache) :
         var statement = new BankStatement
         {
             Id = Guid.NewGuid(),
+            UserId = userId,
             InitialBalance = dto.Data.InitialBalance,
             FinalBalance = dto.Data.FinalBalance,
         };
@@ -131,6 +137,7 @@ public class MovementService(ApplicationDbContext context, IMemoryCache cache) :
             var movement = new Movement
             {
                 Id = Guid.NewGuid(),
+                UserId = userId,
                 Amount = t.Amount,
                 Type = t.Type,
                 Description = t.Description,
@@ -149,17 +156,17 @@ public class MovementService(ApplicationDbContext context, IMemoryCache cache) :
         await context.SaveChangesAsync();
 
         // A new statement can introduce a year that was not in the dropdown before
-        cache.Remove(AvailableYearsCacheKey);
+        cache.Remove(GetAvailableYearsCacheKey(userId));
 
         // 4. Retorno (Mapeamento para o Response)
         return new BankStatementResponse(statement.Id, "Bank statement processed successfully.", statement.ProcessedAt);
     }
 
-    public async Task<MovementResponse?> UpdateNoteAsync(Guid movementId, string note)
+    public async Task<MovementResponse?> UpdateNoteAsync(string userId, Guid movementId, string note)
     {
         // Procura o movimento, mas garante que o utilizador é o dono!
         var movement = await context.Movements
-            .FirstOrDefaultAsync(m => m.Id == movementId);
+            .FirstOrDefaultAsync(m => m.Id == movementId && m.UserId == userId);
 
         if (movement == null) return null;
 
@@ -189,7 +196,7 @@ public class MovementService(ApplicationDbContext context, IMemoryCache cache) :
     /// The grouping and the conditional sums also run in SQL (GROUP BY + SUM(CASE WHEN)) rather than
     /// materialising every matching row into memory and re-enumerating each group twice.
     /// </summary>
-    public async Task<List<MovementTotalsByYearMonthResponse>> GetTotalsByYearMonthResponse(int year)
+    public async Task<List<MovementTotalsByYearMonthResponse>> GetTotalsByYearMonthResponse(string userId, int year)
     {
         var rangeStart = new DateTime(year, 1, 1);
         var rangeEnd = rangeStart.AddYears(1);
@@ -199,6 +206,7 @@ public class MovementService(ApplicationDbContext context, IMemoryCache cache) :
         // response record in memory costs nothing.
         var aggregated = await context.Movements
             .AsNoTracking()
+            .Where(m => m.UserId == userId)
             .Where(m => m.TransactionDate >= rangeStart && m.TransactionDate < rangeEnd)
             .GroupBy(m => new { m.TransactionDate.Year, m.TransactionDate.Month })
             .Select(g => new
@@ -230,9 +238,10 @@ public class MovementService(ApplicationDbContext context, IMemoryCache cache) :
     /// a single index-only scan into N of them when the index is missing.
     /// The big win here is the cache: after the first call the dropdown costs zero queries.
     /// </summary>
-    public async Task<List<int>> GetAvailableYearsAsync()
+    public async Task<List<int>> GetAvailableYearsAsync(string userId)
     {
-        if (cache.Get<List<int>>(AvailableYearsCacheKey) is List<int> cachedYears)
+        var cacheKey = GetAvailableYearsCacheKey(userId);
+        if (cache.Get<List<int>>(cacheKey) is List<int> cachedYears)
         {
             return cachedYears;
         }
@@ -242,6 +251,7 @@ public class MovementService(ApplicationDbContext context, IMemoryCache cache) :
         // Beating it with per-year range seeks would cost more round trips than it saves.
         var years = await context.Movements
             .AsNoTracking()
+            .Where(m => m.UserId == userId)
             .Select(m => m.TransactionDate.Year)
             .Distinct()
             .OrderByDescending(y => y)
@@ -250,10 +260,13 @@ public class MovementService(ApplicationDbContext context, IMemoryCache cache) :
         // Never let an empty result stick around: it would keep serving a blank dropdown long
         // after the underlying problem (missing index, schema not migrated yet) is gone
         cache.Set(
-            AvailableYearsCacheKey,
+            cacheKey,
             years,
             years.Count > 0 ? AvailableYearsCacheDuration : EmptyYearsCacheDuration);
 
         return years;
     }
+
+    private static string GetAvailableYearsCacheKey(string userId) =>
+        $"{AvailableYearsCacheKeyPrefix}:{userId}";
 }
