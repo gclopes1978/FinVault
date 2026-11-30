@@ -4,6 +4,7 @@ namespace Gclopes.FinVault.PensionPlans.Data
     public class PensionInsuranceMovementEntity
     {
         public Guid Id { get; set; }
+        public string UserId { get; set; } = string.Empty;
 
         public string Movement { get; set; } = string.Empty;
 
