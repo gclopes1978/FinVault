@@ -22,8 +22,6 @@ public static class ApplicationServiceCollectionExtensions
             IPdfProcessingQueuePublisher,
             PdfProcessingQueuePublisher>();
 
-        services.AddAuthorization();
-
         return services;
     }
 }
