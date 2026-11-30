@@ -3,6 +3,7 @@
 public class Position
 {
     public int Id { get; set; }
+    public string UserId { get; set; } = string.Empty;
     public string Symbol { get; set; } = string.Empty;
     public string? Isin { get; set; }
     public BrokerSource Source { get; set; }
