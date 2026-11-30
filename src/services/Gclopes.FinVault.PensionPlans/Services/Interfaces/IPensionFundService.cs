@@ -4,6 +4,6 @@ namespace Gclopes.FinVault.PensionPlans.Services.Interfaces;
 
 public interface IPensionFundService
 {
-    Task<ImportFundPensionMovementResponse> ImportFundMovementsAsync(PensionFundMovementDto movement);
-    Task<IEnumerable<PensionFundMovementResponse>> GetAllMovementsAsync();
+    Task<ImportFundPensionMovementResponse> ImportFundMovementsAsync(string userId, PensionFundMovementDto movement);
+    Task<IEnumerable<PensionFundMovementResponse>> GetAllMovementsAsync(string userId);
 }
