@@ -15,6 +15,10 @@ public class Trading212CryptoTransactionConfiguration
     {
         entity.HasKey(x => x.Id);
 
+        entity.Property(x => x.UserId)
+            .HasMaxLength(450)
+            .IsRequired();
+
         entity.Property(x => x.ExecutionId)
             .HasMaxLength(128)
             .IsRequired();
@@ -31,7 +35,9 @@ public class Trading212CryptoTransactionConfiguration
             .HasMaxLength(16)
             .IsRequired();
 
-        entity.HasIndex(x => x.ExecutionId)
+        entity.HasIndex(x => new { x.UserId, x.ExecutionId })
             .IsUnique();
+
+        entity.HasIndex(x => new { x.UserId, x.Time });
     }
 }
