@@ -21,6 +21,8 @@ namespace Gclopes.FinVault.PensionPlans.Data
             {
                 entity.ToTable("PensionInsuranceMovements");
                 entity.HasKey(e => e.Id);
+                entity.Property(e => e.UserId).IsRequired().HasMaxLength(450);
+                entity.HasIndex(e => new { e.UserId, e.Date });
                 entity.Property(e => e.Movement).IsRequired().HasMaxLength(128);
                 entity.Property(e => e.Receipt).HasMaxLength(100);
                 entity.Property(e => e.Date).IsRequired();
@@ -33,6 +35,8 @@ namespace Gclopes.FinVault.PensionPlans.Data
             {
                 entity.ToTable("PensionFundMovements");
                 entity.HasKey(e => e.Id);
+                entity.Property(e => e.UserId).IsRequired().HasMaxLength(450);
+                entity.HasIndex(e => new { e.UserId, e.Date });
                 entity.Property(e => e.Date).IsRequired();
                 entity.Property(e => e.Quantity).HasPrecision(18, 4);
                 entity.Property(e => e.UnitPrice).HasPrecision(18, 4);
