@@ -75,7 +75,10 @@ public static class AuthenticationServiceCollectionExtensions
             .SetFallbackPolicy(
                 new AuthorizationPolicyBuilder()
                     .RequireAuthenticatedUser()
-                    .Build());
+                    .Build())
+            .AddPolicy("PdfParser", policy =>
+                policy.RequireAuthenticatedUser()
+                    .RequireClaim("finvault:service", "pdf-parser"));
 
         return services;
     }
