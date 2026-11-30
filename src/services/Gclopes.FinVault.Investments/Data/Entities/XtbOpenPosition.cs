@@ -3,6 +3,7 @@
 public class XtbOpenPosition
 {
     public int Id { get; set; }
+    public string UserId { get; set; } = string.Empty;
 
     public string Product { get; set; } = string.Empty;
     public string InstrumentPosition { get; set; } = string.Empty;
