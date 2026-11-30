@@ -3,6 +3,7 @@
 public class Movement
 {
     public Guid Id { get; set; }
+    public string UserId { get; set; } = string.Empty;
     public Guid BankStatementId { get; set; } // FK para o extrato
     // Propriedade de navegação (ajuda o EF a entender a relação)
     public BankStatement BankStatement { get; set; } = null!;
