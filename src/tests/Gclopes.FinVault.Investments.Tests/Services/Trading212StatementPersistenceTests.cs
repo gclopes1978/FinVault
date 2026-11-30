@@ -30,6 +30,7 @@ public class Trading212StatementPersistenceTests
 
         using var firstPayload = JsonDocument.Parse(CreatePayload("AAPL"));
         var firstCount = await service.ImportTrading212StatementAsync(
+            "user-001",
             new Trading212StatementImportRequest(
                 "document-001",
                 firstPayload.RootElement.Clone()),
@@ -37,18 +38,30 @@ public class Trading212StatementPersistenceTests
 
         using var updatedPayload = JsonDocument.Parse(CreatePayload("MSFT"));
         var updatedCount = await service.ImportTrading212StatementAsync(
+            "user-001",
             new Trading212StatementImportRequest(
                 "document-001",
                 updatedPayload.RootElement.Clone()),
             TestContext.Current.CancellationToken);
 
+        using var otherUserPayload = JsonDocument.Parse(CreatePayload("GOOG"));
+        await service.ImportTrading212StatementAsync(
+            "user-002",
+            new Trading212StatementImportRequest(
+                "document-001",
+                otherUserPayload.RootElement.Clone()),
+            TestContext.Current.CancellationToken);
+
         var stored = await dbContext.Trading212PdfStatements
+            .Where(item => item.UserId == "user-001")
             .SingleAsync(TestContext.Current.CancellationToken);
 
         firstCount.Should().Be(1);
         updatedCount.Should().Be(1);
         stored.SourceDocumentId.Should().Be("document-001");
         stored.DataJson.Should().Be(updatedPayload.RootElement.GetRawText());
+        (await dbContext.Trading212PdfStatements.CountAsync(
+            TestContext.Current.CancellationToken)).Should().Be(2);
     }
 
     [Fact]
@@ -69,6 +82,7 @@ public class Trading212StatementPersistenceTests
         using var payload = JsonDocument.Parse("""{"investTransactions":[]}""");
 
         var act = () => service.ImportTrading212StatementAsync(
+            "user-001",
             new Trading212StatementImportRequest(
                 "document-002",
                 payload.RootElement.Clone()),
