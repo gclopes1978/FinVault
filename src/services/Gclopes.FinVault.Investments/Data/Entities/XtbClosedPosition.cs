@@ -3,6 +3,7 @@
 public class XtbClosedPosition
 {
     public int Id { get; set; }
+    public string UserId { get; set; } = string.Empty;
 
     public string Instrument { get; set; } = string.Empty;
     public string Ticker { get; set; } = string.Empty;
