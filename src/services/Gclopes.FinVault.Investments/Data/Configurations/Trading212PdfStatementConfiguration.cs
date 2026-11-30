@@ -15,7 +15,11 @@ public class Trading212PdfStatementConfiguration
             .HasMaxLength(128)
             .IsRequired();
 
-        entity.HasIndex(statement => statement.SourceDocumentId)
+        entity.Property(statement => statement.UserId)
+            .HasMaxLength(450)
+            .IsRequired();
+
+        entity.HasIndex(statement => new { statement.UserId, statement.SourceDocumentId })
             .IsUnique();
 
         entity.Property(statement => statement.DataJson)
