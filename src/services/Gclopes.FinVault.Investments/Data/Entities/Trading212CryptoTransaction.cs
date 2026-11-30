@@ -7,6 +7,8 @@ public class Trading212CryptoTransaction
 {
     public int Id { get; set; }
 
+    public string UserId { get; set; } = string.Empty;
+
     public string ExecutionId { get; set; } = string.Empty;
 
     public string OrderId { get; set; } = string.Empty;
