@@ -8,6 +8,7 @@ namespace Gclopes.FinVault.SavingsCertificates.Data.Entities;
 public class SavingsBond
 {
     public Guid Id { get; set; }
+    public string UserId { get; set; } = string.Empty;
 
     // Series identifier, e.g. "E" or "F" (Certificados de Aforro).
     public string Series { get; set; } = string.Empty;
