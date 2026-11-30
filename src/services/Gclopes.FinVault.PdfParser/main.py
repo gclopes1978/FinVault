@@ -9,7 +9,8 @@ import pdfplumber
 import httpx
 import jwt
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, UploadFile, File, HTTPException, status
+from fastapi import Depends, FastAPI, UploadFile, File, HTTPException
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 import aio_pika
 from classifier import DocumentClassifier
 from parsers.bank_statement import BankStatementParser
@@ -26,9 +27,16 @@ DOCUMENT_INGESTION_URL = os.getenv("DOCUMENT_INGESTION_SERVICE_URL")
 # Sentinel used by the /parse HTTP endpoint when no queue-originated document is being tracked;
 # there is nothing to report back to DocumentIngestion in that case.
 _MANUAL_UPLOAD_SENTINEL = "manual-upload"
+_bearer_auth = HTTPBearer()
 
 
-async def notify_document_ingestion(source_document_id: str, success: bool, document_type: str | None, error_message: str | None) -> None:
+async def notify_document_ingestion(
+    source_document_id: str,
+    owner_user_id: str,
+    success: bool,
+    document_type: str | None,
+    error_message: str | None,
+) -> None:
     if not DOCUMENT_INGESTION_URL:
         print("[DocumentIngestion] DOCUMENT_INGESTION_SERVICE_URL not configured, skipping completion callback.")
         return
@@ -41,6 +49,9 @@ async def notify_document_ingestion(source_document_id: str, success: bool, docu
             response = await client.post(
                 f"{DOCUMENT_INGESTION_URL}/{source_document_id}/completed",
                 json={"success": success, "documentType": document_type, "errorMessage": error_message},
+                headers={
+                    "Authorization": f"Bearer {create_internal_service_token(owner_user_id)}"
+                },
                 timeout=10.0
             )
             response.raise_for_status()
@@ -50,7 +61,7 @@ async def notify_document_ingestion(source_document_id: str, success: bool, docu
         print(f"[DocumentIngestion] Failed to report completion for {source_document_id}: {e}")
 
 
-def create_internal_service_token() -> str:
+def create_internal_service_token(owner_user_id: str) -> str:
     secret = os.getenv("JWT_SECRET")
     issuer = os.getenv("JWT_ISSUER")
     audience = os.getenv("JWT_AUDIENCE")
@@ -65,12 +76,41 @@ def create_internal_service_token() -> str:
             "iss": issuer,
             "aud": audience,
             "sub": "finvault-pdf-parser",
+            "finvault:service": "pdf-parser",
+            "finvault:user_id": owner_user_id,
             "iat": now,
             "exp": now + timedelta(minutes=5),
         },
         secret,
         algorithm="HS256",
     )
+
+
+async def get_authenticated_user_id(
+    credentials: HTTPAuthorizationCredentials = Depends(_bearer_auth),
+) -> str:
+    secret = os.getenv("JWT_SECRET")
+    issuer = os.getenv("JWT_ISSUER")
+    audience = os.getenv("JWT_AUDIENCE")
+    if not secret or not issuer or not audience:
+        raise HTTPException(status_code=503, detail="JWT validation is not configured.")
+
+    try:
+        claims = jwt.decode(
+            credentials.credentials,
+            secret,
+            algorithms=["HS256"],
+            issuer=issuer,
+            audience=audience,
+        )
+    except jwt.InvalidTokenError as error:
+        raise HTTPException(status_code=401, detail="Invalid access token.") from error
+
+    user_id = claims.get("sub")
+    if not user_id or claims.get("finvault:service") == "pdf-parser":
+        raise HTTPException(status_code=401, detail="A user access token is required.")
+
+    return user_id
 
 
 class PDFProcessorService:
@@ -82,6 +122,7 @@ class PDFProcessorService:
         file_bytes: bytes,
         filename: str,
         source_document_id: str,
+        owner_user_id: str,
         report_completion: bool = True,
     ) -> dict:
         doc_type = None
@@ -100,14 +141,30 @@ class PDFProcessorService:
                 envelope = {"sourceDocumentId": source_document_id, "data": payload}
                 # The downstream .NET services expect the full envelope
                 # ({ sourceDocumentId, data }), not the bare parser payload.
-                await self._forward_to_dotnet_service(doc_type, envelope)
+                await self._forward_to_dotnet_service(
+                    doc_type,
+                    envelope,
+                    owner_user_id,
+                )
 
             if report_completion:
-                await notify_document_ingestion(source_document_id, True, doc_type, None)
+                await notify_document_ingestion(
+                    source_document_id,
+                    owner_user_id,
+                    True,
+                    doc_type,
+                    None,
+                )
             return {"status": "success", "documentType": doc_type, "data": envelope}
         except Exception as e:
             if report_completion:
-                await notify_document_ingestion(source_document_id, False, doc_type, str(e))
+                await notify_document_ingestion(
+                    source_document_id,
+                    owner_user_id,
+                    False,
+                    doc_type,
+                    str(e),
+                )
             raise
 
     def _delegate_to_parser(self, doc_type: str, pdf: pdfplumber.PDF) -> dict:
@@ -121,7 +178,12 @@ class PDFProcessorService:
             raise ValueError(f"Parser for {doc_type} not implemented.")
         return parsers[doc_type](pdf)
 
-    async def _forward_to_dotnet_service(self, doc_type: str, payload: dict):
+    async def _forward_to_dotnet_service(
+        self,
+        doc_type: str,
+        payload: dict,
+        owner_user_id: str,
+    ):
         target_url = self.service_urls.get(doc_type)
         if not target_url:
             raise Exception(f"Target URL for {doc_type} configuration missing.")
@@ -130,7 +192,9 @@ class PDFProcessorService:
             response = await client.post(
                 target_url,
                 json=payload,
-                headers={"Authorization": f"Bearer {create_internal_service_token()}"},
+                headers={
+                    "Authorization": f"Bearer {create_internal_service_token(owner_user_id)}"
+                },
                 timeout=30.0,
             )
             response.raise_for_status()
@@ -174,7 +238,8 @@ async def consume_rabbitmq():
                             await processor.process_pdf(
                                 base64.b64decode(data["bytes"]),
                                 data["filename"],
-                                data["sourceDocumentId"]
+                                data["sourceDocumentId"],
+                                data["userId"],
                             )
                         except Exception as e:
                             print(f"Error processing message: {e}")
@@ -202,7 +267,11 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="FinVault PDF Parser", lifespan=lifespan)
 
 @app.post("/parse")
-async def parse_http(file: UploadFile = File(...), sourceDocumentId: str = "manual-upload"):
+async def parse_http(
+    file: UploadFile = File(...),
+    sourceDocumentId: str = _MANUAL_UPLOAD_SENTINEL,
+    owner_user_id: str = Depends(get_authenticated_user_id),
+):
     try:
         content = await file.read()
         is_manual_upload = sourceDocumentId == _MANUAL_UPLOAD_SENTINEL
@@ -212,7 +281,10 @@ async def parse_http(file: UploadFile = File(...), sourceDocumentId: str = "manu
             content,
             file.filename,
             sourceDocumentId,
-            report_completion=not is_manual_upload,
+            owner_user_id,
+            report_completion=False,
         )
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
