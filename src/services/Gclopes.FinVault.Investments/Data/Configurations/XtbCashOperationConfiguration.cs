@@ -11,6 +11,10 @@ public class XtbCashOperationConfiguration
     {
         entity.HasKey(x => x.Id);
 
+        entity.Property(x => x.UserId)
+            .HasMaxLength(450)
+            .IsRequired();
+
         entity.Property(x => x.Type)
             .HasMaxLength(64)
             .IsRequired();
@@ -41,11 +45,11 @@ public class XtbCashOperationConfiguration
         entity.Property(x => x.PositionId)
             .HasMaxLength(128);
 
-        entity.HasIndex(x => x.OperationId)
+        entity.HasIndex(x => new { x.UserId, x.OperationId })
             .IsUnique();
 
-        entity.HasIndex(x => x.Ticker);
+        entity.HasIndex(x => new { x.UserId, x.Ticker });
 
-        entity.HasIndex(x => x.Time);
+        entity.HasIndex(x => new { x.UserId, x.Time });
     }
 }
