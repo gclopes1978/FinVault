@@ -16,6 +16,7 @@ public static class Program
 
         builder.Services
             .AddDocumentIngestionSwagger()
+            .AddDocumentIngestionAuthentication(builder.Configuration)
             .AddDocumentIngestionPersistence(builder.Configuration)
             .AddDocumentIngestionMessaging(builder.Configuration)
             .AddDocumentIngestionApplication();
