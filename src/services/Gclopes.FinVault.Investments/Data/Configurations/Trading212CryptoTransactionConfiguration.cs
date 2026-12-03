@@ -13,7 +13,10 @@ public class Trading212CryptoTransactionConfiguration
     public void Configure(
         EntityTypeBuilder<Trading212CryptoTransaction> entity)
     {
-        entity.HasKey(x => x.Id);
+        entity.HasKey(x => new { x.Id, x.UserId });
+
+        entity.Property(x => x.Id)
+            .ValueGeneratedOnAdd();
 
         entity.Property(x => x.UserId)
             .HasMaxLength(450)
