@@ -9,7 +9,10 @@ public class PositionConfiguration
 {
     public void Configure(EntityTypeBuilder<Position> entity)
     {
-        entity.HasKey(x => x.Id);
+        entity.HasKey(x => new { x.Id, x.UserId });
+        
+        entity.Property(x => x.Id)
+            .ValueGeneratedOnAdd();
 
         entity.Property(x => x.Symbol)
             .HasMaxLength(32)
