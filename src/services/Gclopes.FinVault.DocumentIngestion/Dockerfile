@@ -18,5 +18,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 RUN mkdir -p /app/uploadPdf && chown -R app:app /app/uploadPdf
 COPY --from=build /app/publish .
+# Run as non-root user
 USER app
 ENTRYPOINT ["dotnet", "Gclopes.FinVault.DocumentIngestion.dll"]
