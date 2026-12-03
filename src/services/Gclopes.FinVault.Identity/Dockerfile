@@ -28,4 +28,6 @@ RUN dotnet publish "Gclopes.FinVault.Identity.csproj" -c Release -o /app/publish
 FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .
+# Run as non-root user
+USER app
 ENTRYPOINT ["dotnet", "Gclopes.FinVault.Identity.dll"]
