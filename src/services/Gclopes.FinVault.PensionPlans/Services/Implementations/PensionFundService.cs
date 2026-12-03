@@ -49,8 +49,11 @@ namespace Gclopes.FinVault.PensionPlans.Services.Implementations
 
             if (alreadyExists)
             {
-                logger.LogInformation(
-                    "Duplicate fund movement skipped for date {Date}", movement.Date);
+                if(logger.IsEnabled(LogLevel.Information))
+                {
+                    logger.LogInformation(
+                        "Duplicate fund movement skipped for date {Date}", movement.Date);
+                }
 
                 return new ImportFundPensionMovementResponse(
                     Imported: false,
@@ -71,8 +74,11 @@ namespace Gclopes.FinVault.PensionPlans.Services.Implementations
             context.PensionFundMovement.Add(entity);
             await context.SaveChangesAsync();
 
-            logger.LogInformation(
-                "Fund movement imported: {Id} for date {Date}", entity.Id, entity.Date);
+            if(logger.IsEnabled(LogLevel.Information))
+            {
+                logger.LogInformation(
+                    "Fund movement imported: {Id} for date {Date}", entity.Id, entity.Date);
+            }
 
             return new ImportFundPensionMovementResponse(
                 Imported: true,
