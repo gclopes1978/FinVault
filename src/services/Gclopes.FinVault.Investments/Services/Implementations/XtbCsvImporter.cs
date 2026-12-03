@@ -75,8 +75,10 @@ public class XtbCsvImporter(ILogger<XtbCsvImporter> logger) : IXtbCsvImporter
                 logger.LogWarning(ex, "Falha ao processar linha do CSV XTB: {Line}. A saltar.", line);
             }
         }
-
-        logger.LogInformation("Successfully parsed {Count} records from XTB CSV", records.Count);
+        if(logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation("Successfully parsed {Count} records from XTB CSV", records.Count);
+        }
         return records;
     }
    
