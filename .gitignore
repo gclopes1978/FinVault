@@ -42,3 +42,4 @@ src/frontend/.vscode/
 *.ps1
 /.vscode/launch.json
 /Data/input
+/Scripts/load-env.sh
