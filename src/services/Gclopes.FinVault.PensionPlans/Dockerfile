@@ -28,4 +28,6 @@ RUN dotnet publish "Gclopes.FinVault.PensionPlans.csproj" -c Release -o /app/pub
 FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .
+# Run as non-root user
+USER app
 ENTRYPOINT ["dotnet", "Gclopes.FinVault.PensionPlans.dll"]
