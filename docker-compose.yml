@@ -50,6 +50,8 @@ services:
         condition: service_healthy
       finvault-sqlserver:
         condition: service_healthy
+      database-migrator:
+        condition: service_completed_successfully
     networks:
       - finvault-network
 
@@ -147,6 +149,8 @@ services:
     depends_on:
       finvault-sqlserver:
         condition: service_healthy
+      database-migrator:
+        condition: service_completed_successfully
     restart: on-failure
 
   identity-service:
@@ -173,6 +177,8 @@ services:
     depends_on:
       finvault-sqlserver:
         condition: service_healthy
+      database-migrator:
+        condition: service_completed_successfully
     restart: on-failure
 
   investments-service:
@@ -197,6 +203,8 @@ services:
     depends_on:
       finvault-sqlserver:
         condition: service_healthy
+      database-migrator:
+        condition: service_completed_successfully
     restart: on-failure
 
   pensionplans-service:
@@ -222,6 +230,8 @@ services:
     depends_on:
       finvault-sqlserver:
         condition: service_healthy
+      database-migrator:
+        condition: service_completed_successfully
     restart: on-failure
 
   pdf-parser-service:
@@ -248,6 +258,10 @@ services:
     depends_on:
       finvault-rabbitmq:
         condition: service_healthy
+      document-ingestion:
+        condition: service_started
+      investments-service:
+        condition: service_started
     restart: unless-stopped
 
   savings-bonds-service:
@@ -273,6 +287,8 @@ services:
     depends_on:
       finvault-sqlserver:
         condition: service_healthy
+      database-migrator:
+        condition: service_completed_successfully
     restart: on-failure
   market-prices-service:
     build:
