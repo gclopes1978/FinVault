@@ -28,5 +28,8 @@ EXPOSE 8080
 # Copy published files from build stage
 COPY --from=publish /app/publish .
 
+# Run as non-root user
+USER app
+
 # Set entry point
 ENTRYPOINT ["dotnet", "Gclopes.FinVault.SavingsCertificates.dll"]
