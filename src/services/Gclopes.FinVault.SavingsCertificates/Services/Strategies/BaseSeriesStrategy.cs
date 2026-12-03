@@ -66,7 +66,7 @@ public abstract class BaseSeriesStrategy : ISeriesStrategy
     private static decimal GetBaseRateForMonth(
         SavingsBond bond,
         DateTime quarterStart,
-        IReadOnlyDictionary<DateOnly, decimal> ratesByMonth)
+        Dictionary<DateOnly, decimal> ratesByMonth)
     {
         var month = new DateOnly(quarterStart.Year, quarterStart.Month, 1);
         return ratesByMonth.TryGetValue(month, out var rate) ? rate : bond.BaseRate;
