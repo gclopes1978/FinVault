@@ -77,8 +77,10 @@ public class DocumentController(
         // the same documentId so it is forwarded downstream as sourceDocumentId and reported back
         // to MarkCompleted below once processing finishes.
         await pdfProcessingQueuePublisher.PublishAsync(documentId, userId, file.FileName, fileBytes);
-
-        logger.LogInformation("File {FileName} uploaded (documentId {DocumentId}) and dispatched for processing.", file.FileName, documentId);
+        if(logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation("File {FileName} uploaded (documentId {DocumentId}) and dispatched for processing.", file.FileName, documentId);
+        }
 
         return Ok(new { Message = "File uploaded successfully", DocumentId = documentId, Path = filePath });
     }
@@ -112,10 +114,13 @@ public class DocumentController(
 
         await dbContext.SaveChangesAsync();
 
-        logger.LogInformation(
-            "Document {DocumentId} processing completed. Success: {Success}.",
-            id, request.Success);
-
+        if(logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation(
+                "Document {DocumentId} processing completed. Success: {Success}.",
+                id, request.Success);
+        }
+        
         // Push the updated record to every connected PDF Upload Centre client so the import
         // history table updates live, without the frontend needing to poll for it.
         await hubContext.Clients.Group(DocumentProcessingHub.GetUserGroup(document.UserId))
