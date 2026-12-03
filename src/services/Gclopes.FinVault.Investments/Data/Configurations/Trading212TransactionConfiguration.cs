@@ -9,7 +9,10 @@ public class Trading212TransactionConfiguration
 {
     public void Configure(EntityTypeBuilder<Trading212Transaction> entity)
     {
-        entity.HasKey(x => x.Id);
+        entity.HasKey(x => new { x.UserId, x.Id });
+
+        entity.Property(x => x.Id)
+            .ValueGeneratedOnAdd();
 
         entity.Property(x => x.T212Id)
             .HasMaxLength(50)
