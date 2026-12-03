@@ -9,8 +9,11 @@ public class Trading212PdfStatementConfiguration
 {
     public void Configure(EntityTypeBuilder<Trading212PdfStatement> entity)
     {
-        entity.HasKey(statement => statement.Id);
-
+        entity.HasKey(statement => new { statement.Id, statement.UserId });
+        
+        entity.Property(x => x.Id)
+            .ValueGeneratedOnAdd();
+        
         entity.Property(statement => statement.SourceDocumentId)
             .HasMaxLength(128)
             .IsRequired();
