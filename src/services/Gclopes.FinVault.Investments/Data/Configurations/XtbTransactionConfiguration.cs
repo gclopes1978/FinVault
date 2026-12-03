@@ -9,7 +9,9 @@ public class XtbTransactionConfiguration
 {
     public void Configure(EntityTypeBuilder<XtbTransaction> entity)
     {
-        entity.HasKey(x => x.Id);
+        entity.HasKey(x => new { x.UserId, x.Id });
+
+
         entity.Property(x => x.UserId)
             .HasMaxLength(450)
             .IsRequired();
