@@ -30,6 +30,13 @@ namespace Gclopes.FinVault.Investments.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int?>("AssetClass")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("AverageCost")
                         .HasPrecision(18, 8)
                         .HasColumnType("decimal(18,8)");
@@ -40,6 +47,9 @@ namespace Gclopes.FinVault.Investments.Migrations
                     b.Property<decimal>("CurrentPrice")
                         .HasPrecision(18, 8)
                         .HasColumnType("decimal(18,8)");
+
+                    b.Property<string>("Isin")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime>("LastUpdated")
                         .HasColumnType("datetime2");
@@ -56,16 +66,117 @@ namespace Gclopes.FinVault.Investments.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id", "UserId");
 
-                    b.HasIndex("Symbol", "Source")
+                    b.HasIndex("UserId", "Symbol", "Source", "AssetClass")
+                        .IsUnique()
+                        .HasFilter("[AssetClass] IS NOT NULL");
+
+                    b.ToTable("Positions");
+                });
+
+            modelBuilder.Entity("Gclopes.FinVault.Investments.Data.Entities.Trading212CryptoTransaction", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("AssetSymbol")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Direction")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("ExecutionId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<decimal>("ExecutionPrice")
+                        .HasPrecision(18, 8)
+                        .HasColumnType("decimal(18,8)");
+
+                    b.Property<string>("OrderId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 8)
+                        .HasColumnType("decimal(18,8)");
+
+                    b.Property<decimal>("RealizedProfitLoss")
+                        .HasPrecision(18, 8)
+                        .HasColumnType("decimal(18,8)");
+
+                    b.Property<DateTime>("Time")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("Value")
+                        .HasPrecision(18, 8)
+                        .HasColumnType("decimal(18,8)");
+
+                    b.HasKey("Id", "UserId");
+
+                    b.HasIndex("UserId", "ExecutionId")
                         .IsUnique();
 
-                    b.ToTable("Positions", (string)null);
+                    b.HasIndex("UserId", "Time");
+
+                    b.ToTable("Trading212CryptoTransactions");
+                });
+
+            modelBuilder.Entity("Gclopes.FinVault.Investments.Data.Entities.Trading212PdfStatement", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("DataJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("ImportedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SourceDocumentId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.HasKey("Id", "UserId");
+
+                    b.HasIndex("UserId", "SourceDocumentId")
+                        .IsUnique();
+
+                    b.ToTable("Trading212PdfStatements");
                 });
 
             modelBuilder.Entity("Gclopes.FinVault.Investments.Data.Entities.Trading212Transaction", b =>
                 {
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
@@ -86,7 +197,8 @@ namespace Gclopes.FinVault.Investments.Migrations
 
                     b.Property<string>("CurrencyCurrencyConversionFee")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
 
                     b.Property<string>("CurrencyPricePerShare")
                         .IsRequired()
@@ -95,7 +207,8 @@ namespace Gclopes.FinVault.Investments.Migrations
 
                     b.Property<string>("CurrencyStampDutyReserveTax")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
 
                     b.Property<string>("CurrencyTotal")
                         .IsRequired()
@@ -158,44 +271,22 @@ namespace Gclopes.FinVault.Investments.Migrations
                         .HasPrecision(18, 8)
                         .HasColumnType("decimal(18,8)");
 
-                    b.HasKey("Id");
+                    b.HasKey("UserId", "Id");
 
-                    b.HasIndex("T212Id")
+                    b.HasIndex("UserId", "T212Id")
                         .IsUnique();
 
-                    b.ToTable("Trading212Transactions", (string)null);
-                });
+                    b.HasIndex("UserId", "Time");
 
-            modelBuilder.Entity("Gclopes.FinVault.Investments.Data.Entities.Trading212PdfStatement", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("DataJson")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime>("ImportedAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("SourceDocumentId")
-                        .IsRequired()
-                        .HasMaxLength(128)
-                        .HasColumnType("nvarchar(128)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("SourceDocumentId")
-                        .IsUnique();
-
-                    b.ToTable("Trading212PdfStatements", (string)null);
+                    b.ToTable("Trading212Transactions");
                 });
 
             modelBuilder.Entity("Gclopes.FinVault.Investments.Data.Entities.XtbCashOperation", b =>
                 {
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
@@ -250,20 +341,24 @@ namespace Gclopes.FinVault.Investments.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
-                    b.HasKey("Id");
+                    b.HasKey("UserId", "Id");
 
-                    b.HasIndex("OperationId")
+                    b.HasIndex("UserId", "OperationId")
                         .IsUnique();
 
-                    b.HasIndex("Ticker");
+                    b.HasIndex("UserId", "Ticker");
 
-                    b.HasIndex("Time");
+                    b.HasIndex("UserId", "Time");
 
-                    b.ToTable("XtbCashOperations", (string)null);
+                    b.ToTable("XtbCashOperations");
                 });
 
             modelBuilder.Entity("Gclopes.FinVault.Investments.Data.Entities.XtbClosedPosition", b =>
                 {
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
@@ -377,19 +472,23 @@ namespace Gclopes.FinVault.Investments.Migrations
                         .HasPrecision(18, 8)
                         .HasColumnType("decimal(18,8)");
 
-                    b.HasKey("Id");
+                    b.HasKey("UserId", "Id");
 
-                    b.HasIndex("CloseTimeUtc");
+                    b.HasIndex("UserId", "CloseTimeUtc");
 
-                    b.HasIndex("PositionId");
+                    b.HasIndex("UserId", "PositionId");
 
-                    b.HasIndex("Ticker");
+                    b.HasIndex("UserId", "Ticker");
 
-                    b.ToTable("XtbClosedPositions", (string)null);
+                    b.ToTable("XtbClosedPositions");
                 });
 
             modelBuilder.Entity("Gclopes.FinVault.Investments.Data.Entities.XtbOpenPosition", b =>
                 {
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
@@ -479,17 +578,24 @@ namespace Gclopes.FinVault.Investments.Migrations
                         .HasPrecision(18, 8)
                         .HasColumnType("decimal(18,8)");
 
-                    b.HasKey("Id");
+                    b.HasKey("UserId", "Id");
 
-                    b.HasIndex("OpenTimeUtc");
+                    b.HasIndex("UserId", "InstrumentPosition")
+                        .IsUnique();
 
-                    b.HasIndex("Ticker");
+                    b.HasIndex("UserId", "OpenTimeUtc");
 
-                    b.ToTable("XtbOpenPositions", (string)null);
+                    b.HasIndex("UserId", "Ticker");
+
+                    b.ToTable("XtbOpenPositions");
                 });
 
             modelBuilder.Entity("Gclopes.FinVault.Investments.Data.Entities.XtbTransaction", b =>
                 {
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<int>("Id")
                         .HasColumnType("int");
 
@@ -528,9 +634,11 @@ namespace Gclopes.FinVault.Investments.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
 
-                    b.HasKey("Id");
+                    b.HasKey("UserId", "Id");
 
-                    b.ToTable("XtbTransactions", (string)null);
+                    b.HasIndex("UserId", "TransactionDate");
+
+                    b.ToTable("XtbTransactions");
                 });
 #pragma warning restore 612, 618
         }
