@@ -19,4 +19,6 @@ RUN dotnet publish "Gclopes.FinVault.MarketPrices.csproj" -c Release -o /app/pub
 FROM base AS final
 WORKDIR /app
 COPY --from=build /app/publish .
+# Run as non-root user
+USER app
 ENTRYPOINT ["dotnet", "Gclopes.FinVault.MarketPrices.dll"]
