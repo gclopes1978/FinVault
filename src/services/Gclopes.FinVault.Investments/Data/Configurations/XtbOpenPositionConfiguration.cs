@@ -9,7 +9,10 @@ public class XtbOpenPositionConfiguration
 {
     public void Configure(EntityTypeBuilder<XtbOpenPosition> entity)
     {
-        entity.HasKey(x => x.Id);
+        entity.HasKey(x => new { x.UserId, x.Id });
+
+        entity.Property(x => x.Id)
+            .ValueGeneratedOnAdd();
 
         entity.Property(x => x.UserId)
             .HasMaxLength(450)
