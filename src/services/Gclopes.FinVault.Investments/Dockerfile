@@ -20,4 +20,6 @@ RUN dotnet publish "Gclopes.FinVault.Investments.csproj" -c Release -o /app/publ
 FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .
+# Run as non-root user
+USER app
 ENTRYPOINT ["dotnet", "Gclopes.FinVault.Investments.dll"]
