@@ -44,3 +44,4 @@ src/frontend/.vscode/
 /Data/input
 /Scripts/load-env.sh
 /dotnet-install.sh
+/.sonarqube
