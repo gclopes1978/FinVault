@@ -22,7 +22,7 @@ public class GlobalExceptionMiddleware(RequestDelegate next, ILogger<GlobalExcep
                 detail = ex.Message
             };
 
-            await context.Response.WriteAsJsonAsync(error);
+            await context.Response.WriteAsJsonAsync(error, context.RequestAborted);
         }
     }
 }
