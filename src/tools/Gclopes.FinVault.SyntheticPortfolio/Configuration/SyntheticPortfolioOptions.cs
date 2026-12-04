@@ -6,6 +6,7 @@ namespace Gclopes.FinVault.SyntheticPortfolio.Configuration;
 public sealed class SyntheticPortfolioOptions
 {
     public const string SectionName = "SyntheticPortfolio";
+    public long MaxPdfSizeBytes { get; set; } = 20 * 1024 * 1024;
 
     public string OllamaBaseUrl { get; set; } = "http://localhost:11434";
 
@@ -22,5 +23,7 @@ public sealed class SyntheticPortfolioOptions
     public string PythonExecutable { get; set; } = "src/services/Gclopes.FinVault.PdfParser/.venv/bin/python";
 
     public string PdfParserScriptPath { get; set; } = "src/services/Gclopes.FinVault.PdfParser/synthetic_parser.py";
+
+    public int PdfExtractionTimeoutSeconds { get; set; } = 120;
 
 }
