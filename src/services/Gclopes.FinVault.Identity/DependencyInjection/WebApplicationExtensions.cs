@@ -23,6 +23,7 @@ public static class WebApplicationExtensions
         }
         app.UseMiddleware<ExceptionHandlingMiddleware>();
 
+        app.UseRateLimiter();
         app.UseAuthentication();
         app.UseAuthorization();
 
