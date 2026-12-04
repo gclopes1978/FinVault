@@ -1,7 +1,11 @@
 using Gclopes.FinVault.SyntheticPortfolio.Abstractions;
 using Gclopes.FinVault.SyntheticPortfolio.Configuration;
+using Gclopes.FinVault.SyntheticPortfolio.Infrastructure.Discovery;
+using Gclopes.FinVault.SyntheticPortfolio.Infrastructure.Hosting;
 using Gclopes.FinVault.SyntheticPortfolio.Infrastructure.Ollama;
 using Gclopes.FinVault.SyntheticPortfolio.Infrastructure.PdfExtraction;
+using Gclopes.FinVault.SyntheticPortfolio.Infrastructure.Xtb;
+using Gclopes.FinVault.SyntheticPortfolio.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -35,6 +39,12 @@ public static class ServiceCollectionExtensions
             .Validate(
                 options => options.HistoryMonths > 0,
                 "HistoryMonths must be greater than zero.")
+            .Validate(
+                options => options.MaxPdfSizeBytes > 0,
+                "MaxPdfSizeBytes must be greater than zero.")
+            .Validate(
+                options => options.PdfExtractionTimeoutSeconds > 0,
+                "PdfExtractionTimeoutSeconds must be greater than zero.")
             .ValidateOnStart();
 
         return services;
@@ -61,6 +71,10 @@ public static class ServiceCollectionExtensions
             });
         
         services.AddSingleton<IPdfExtractionService, PythonPdfExtractionService>();
+        services.AddSingleton<IInputDocumentDiscoveryService, InputDocumentDiscoveryService>();
+        services.AddScoped<ISyntheticPortfolioOrchestrator, SyntheticPortfolioOrchestratorService>();
+        services.AddSingleton<IXtbExcelExtractionService, XtbExcelExtractionService>();
+        services.AddHostedService<SyntheticPortfolioHostedService>();
         return services;
     }
 }
