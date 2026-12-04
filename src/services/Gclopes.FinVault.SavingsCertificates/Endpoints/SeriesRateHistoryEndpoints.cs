@@ -1,5 +1,4 @@
 using Gclopes.FinVault.SavingsCertificates.Data;
-using Gclopes.FinVault.SavingsCertificates.Data.Entities;
 using Gclopes.FinVault.SavingsCertificates.DTO;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,16 +20,6 @@ public static class SeriesRateHistoryEndpoints
             .WithName("GetSeriesRateHistory")
             .Produces<List<SeriesRateHistoryDto>>(StatusCodes.Status200OK);
 
-        // Upserts a single month's rate. Safe to call repeatedly for the same
-        // series/month (e.g. re-importing) since it updates rather than duplicates.
-        group.MapPost("/", UpsertRateAsync)
-            .WithName("UpsertSeriesRate")
-            .Produces(StatusCodes.Status204NoContent);
-
-        // Bulk import, e.g. pasting a full year at once from the IGCP's published table.
-        group.MapPost("/bulk", UpsertRatesBulkAsync)
-            .WithName("UpsertSeriesRatesBulk")
-            .Produces(StatusCodes.Status204NoContent);
     }
 
     private static async Task<IResult> GetHistoryForSeriesAsync(string series, SavingsBondDbContext db, CancellationToken ct)
@@ -42,45 +31,5 @@ public static class SeriesRateHistoryEndpoints
             .ToListAsync(ct);
 
         return Results.Ok(history);
-    }
-
-    private static async Task<IResult> UpsertRateAsync(SeriesRateHistoryDto dto, SavingsBondDbContext db, CancellationToken ct)
-    {
-        await UpsertAsync(dto, db, ct);
-        await db.SaveChangesAsync(ct);
-        return Results.NoContent();
-    }
-
-    private static async Task<IResult> UpsertRatesBulkAsync(List<SeriesRateHistoryDto> dtos, SavingsBondDbContext db, CancellationToken ct)
-    {
-        foreach (var dto in dtos)
-        {
-            await UpsertAsync(dto, db, ct);
-        }
-
-        await db.SaveChangesAsync(ct);
-        return Results.NoContent();
-    }
-
-    private static async Task UpsertAsync(SeriesRateHistoryDto dto, SavingsBondDbContext db, CancellationToken ct)
-    {
-        var month = new DateOnly(dto.EffectiveMonth.Year, dto.EffectiveMonth.Month, 1);
-
-        var existing = await db.SeriesRateHistories
-            .FirstOrDefaultAsync(r => r.Series == dto.Series && r.EffectiveMonth == month, ct);
-
-        if (existing is null)
-        {
-            db.SeriesRateHistories.Add(new SeriesRateHistory
-            {
-                Series = dto.Series,
-                EffectiveMonth = month,
-                BaseRate = dto.BaseRate
-            });
-        }
-        else
-        {
-            existing.BaseRate = dto.BaseRate;
-        }
     }
 }
