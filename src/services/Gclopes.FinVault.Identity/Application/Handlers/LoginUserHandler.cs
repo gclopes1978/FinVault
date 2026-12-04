@@ -17,7 +17,7 @@ public class LoginUserHandler(
     public async Task<AuthenticationResponse?> Handle(LoginUserCommand request, CancellationToken cancellationToken)
     {
         // Attempt to sign in the user using the provided credentials
-        var result = await signInManager.PasswordSignInAsync(request.Email, request.Password, false, false);
+        var result = await signInManager.PasswordSignInAsync(request.Email, request.Password, false, true);
 
         if (!result.Succeeded)
             return null;
