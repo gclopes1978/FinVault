@@ -21,9 +21,53 @@ public sealed class PythonPdfExtractionService(
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
 
+        var absoluteFilePath = ValidateInputFile(filePath);
+
+        var scriptPath = GetRequiredFilePath(
+            _options.PdfParserScriptPath,
+            "The Python PDF parser script was not found.");
+
+        var pythonExecutable = GetRequiredFilePath(
+            _options.PythonExecutable,
+            "The configured Python executable was not found.");
+
+        var output = await ExecuteParserAsync(
+            absoluteFilePath,
+            scriptPath,
+            pythonExecutable,
+            cancellationToken);
+
+        return ParseResult(output);
+    }
+
+    private string ValidateInputFile(string filePath)
+    {
+        if (!string.Equals(
+                Path.GetExtension(filePath),
+                ".pdf",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ArgumentException(
+                "Only PDF files are supported.",
+                nameof(filePath));
+        }
+
         var absoluteFilePath = Path.GetFullPath(filePath);
-        var scriptPath = Path.GetFullPath(_options.PdfParserScriptPath);
-        var pythonExecutable = Path.GetFullPath(_options.PythonExecutable);
+        var inputDirectory = Path.GetFullPath(_options.InputDirectory);
+
+        var relativePath = Path.GetRelativePath(
+            inputDirectory,
+            absoluteFilePath);
+
+        if (Path.IsPathRooted(relativePath) ||
+            relativePath == ".." ||
+            relativePath.StartsWith(
+                $"..{Path.DirectorySeparatorChar}",
+                StringComparison.Ordinal))
+        {
+            throw new UnauthorizedAccessException(
+                "The PDF document is outside the configured input directory.");
+        }
 
         if (!File.Exists(absoluteFilePath))
         {
@@ -32,20 +76,39 @@ public sealed class PythonPdfExtractionService(
                 absoluteFilePath);
         }
 
-        if (!File.Exists(scriptPath))
+        var fileInfo = new FileInfo(absoluteFilePath);
+
+        if (fileInfo.Length > _options.MaxPdfSizeBytes)
         {
-            throw new FileNotFoundException(
-                "The Python PDF parser script was not found.",
-                scriptPath);
+            throw new InvalidOperationException(
+                "The PDF document exceeds the configured maximum size.");
         }
 
-        if (!File.Exists(pythonExecutable))
+        return absoluteFilePath;
+    }
+
+    private static string GetRequiredFilePath(
+        string filePath,
+        string errorMessage)
+    {
+        var absolutePath = Path.GetFullPath(filePath);
+
+        if (!File.Exists(absolutePath))
         {
             throw new FileNotFoundException(
-                "The configured Python executable was not found.",
-                pythonExecutable);
+                errorMessage,
+                absolutePath);
         }
 
+        return absolutePath;
+    }
+
+    private async Task<string> ExecuteParserAsync(
+        string pdfPath,
+        string scriptPath,
+        string pythonExecutable,
+        CancellationToken cancellationToken)
+    {
         var startInfo = new ProcessStartInfo
         {
             FileName = pythonExecutable,
@@ -57,12 +120,21 @@ public sealed class PythonPdfExtractionService(
         };
 
         startInfo.ArgumentList.Add(scriptPath);
-        startInfo.ArgumentList.Add(absoluteFilePath);
+        startInfo.ArgumentList.Add(pdfPath);
 
         using var process = new Process
         {
             StartInfo = startInfo
         };
+
+        using var timeoutCts = new CancellationTokenSource(
+            TimeSpan.FromSeconds(_options.PdfExtractionTimeoutSeconds));
+
+        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(
+            cancellationToken,
+            timeoutCts.Token);
+
+        var processCancellationToken = linkedCts.Token;
 
         if (!process.Start())
         {
@@ -70,39 +142,57 @@ public sealed class PythonPdfExtractionService(
                 "Failed to start the Python PDF extraction process.");
         }
 
-        using var cancellationRegistration = cancellationToken.Register(
-            () =>
-            {
-                try
-                {
-                    if (!process.HasExited)
-                    {
-                        process.Kill(entireProcessTree: true);
-                    }
-                }
-                catch (InvalidOperationException)
-                {
-                    // The process may have exited concurrently.
-                }
-            });
+        using var cancellationRegistration = processCancellationToken.Register(
+            () => KillProcess(process));
 
         var outputTask = process.StandardOutput.ReadToEndAsync(
-            cancellationToken);
+            processCancellationToken);
 
         var errorTask = process.StandardError.ReadToEndAsync(
-            cancellationToken);
+            processCancellationToken);
 
-        await process.WaitForExitAsync(cancellationToken);
+        try
+        {
+            await process.WaitForExitAsync(processCancellationToken);
+        }
+        catch (OperationCanceledException)
+            when (timeoutCts.IsCancellationRequested &&
+                  !cancellationToken.IsCancellationRequested)
+        {
+            throw new TimeoutException(
+                $"PDF extraction exceeded the configured timeout of " +
+                $"{_options.PdfExtractionTimeoutSeconds} seconds.");
+        }
 
         var output = await outputTask;
-        var error = await errorTask;
+        await errorTask;
 
         if (process.ExitCode != 0)
         {
             throw new InvalidOperationException(
-                $"PDF extraction failed: {error.Trim()}");
+                "PDF extraction failed. Check the parser diagnostics.");
         }
 
+        return output;
+    }
+
+    private static void KillProcess(Process process)
+    {
+        try
+        {
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+            }
+        }
+        catch (InvalidOperationException)
+        {
+            // The process may have exited concurrently.
+        }
+    }
+
+    private static PdfExtractionResult ParseResult(string output)
+    {
         using var document = JsonDocument.Parse(output);
         var root = document.RootElement;
 
