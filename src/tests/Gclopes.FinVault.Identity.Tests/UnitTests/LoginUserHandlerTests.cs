@@ -40,7 +40,7 @@ public class LoginUserHandlerTests
     {
         // Arrange
         var command = new LoginUserCommand("test@test.com", "wrongpassword");
-        _signInManagerMock.Setup(x => x.PasswordSignInAsync(command.Email, command.Password, false, false))
+        _signInManagerMock.Setup(x => x.PasswordSignInAsync(command.Email, command.Password, false, true))
                           .ReturnsAsync(SignInResult.Failed);
 
         // Act
@@ -59,7 +59,7 @@ public class LoginUserHandlerTests
         var user = new IdentityUser { UserName = email, Email = email };
 
         // Mock: Login bem sucedido
-        _signInManagerMock.Setup(x => x.PasswordSignInAsync(command.Email, command.Password, false, false))
+        _signInManagerMock.Setup(x => x.PasswordSignInAsync(command.Email, command.Password, false, true))
                           .ReturnsAsync(SignInResult.Success);
 
         // Mock: Encontrar utilizador após sucesso
