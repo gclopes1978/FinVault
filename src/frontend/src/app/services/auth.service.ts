@@ -3,7 +3,7 @@ import { Injectable } from '@angular/core';
 // Import the HTTP client and HttpErrorResponse used to communicate with the Identity microservice through the gateway
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 // Import the Observable and operators used to react to the login response as a side effect
-import { Observable, map, switchMap, of, throwError, timeout } from 'rxjs';
+import { Observable, Subject, map, switchMap, of, throwError, timeout } from 'rxjs';
 // Import the environment configuration to resolve the API Gateway base address
 import { environment } from '../../environments/environment';
 
@@ -45,7 +45,9 @@ export interface AuthenticationResponse {
   providedIn: 'root'
 })
 export class AuthService {
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
+  private readonly loggedOutSubject = new Subject<void>();
+  public readonly loggedOut$ = this.loggedOutSubject.asObservable();
 
   // Submit the user credentials to the Identity service and persist the returned token on success.
   login(request: LoginRequest): Observable<AuthenticationResponse> {
@@ -74,6 +76,7 @@ export class AuthService {
       );
   }
 
+
   // Register a new user account through the Identity service
   register(request: RegisterRequest): Observable<{ message?: string; Message?: string }> {
     return this.http.post<{ message?: string; Message?: string }>(`${environment.gatewayUrl}/v1/auth/register`, request);
@@ -82,6 +85,8 @@ export class AuthService {
   // Remove the persisted token, effectively logging the current user out
   logout(): void {
     sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+    // Notify listeners (e.g. the SignalR hub) that the session has ended
+    this.loggedOutSubject.next();
   }
 
   // Retrieve the currently stored bearer token, or null when no session exists
