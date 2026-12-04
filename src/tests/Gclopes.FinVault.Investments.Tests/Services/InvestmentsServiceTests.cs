@@ -3,6 +3,7 @@ using Gclopes.FinVault.Investments.Data;
 using Gclopes.FinVault.Investments.Data.Entities;
 using Gclopes.FinVault.Investments.Services.Implementations;
 using Gclopes.FinVault.Investments.Services.Interfaces;
+using Gclopes.FinVault.Investments.Tests.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -20,7 +21,7 @@ public class InvestmentsServiceTests
             .UseSqlite("Data Source=:memory:")
             .Options;
 
-        await using var dbContext = new FinVaultInvestmentsDb(options);
+        await using var dbContext = new SqliteFinVaultInvestmentsDb(options);
         await dbContext.Database.OpenConnectionAsync(TestContext.Current.CancellationToken);
         await dbContext.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
 
@@ -73,7 +74,7 @@ public class InvestmentsServiceTests
             .UseSqlite("Data Source=:memory:")
             .Options;
 
-        await using var dbContext = new FinVaultInvestmentsDb(options);
+        await using var dbContext = new SqliteFinVaultInvestmentsDb(options);
         var cancellationToken = TestContext.Current.CancellationToken;
 
         await dbContext.Database.OpenConnectionAsync(cancellationToken);
@@ -135,7 +136,7 @@ public class InvestmentsServiceTests
             .UseSqlite("Data Source=:memory:")
             .Options;
 
-        await using var dbContext = new FinVaultInvestmentsDb(options);
+        await using var dbContext = new SqliteFinVaultInvestmentsDb(options);
         var cancellationToken = TestContext.Current.CancellationToken;
 
         await dbContext.Database.OpenConnectionAsync(cancellationToken);
@@ -189,7 +190,7 @@ public class InvestmentsServiceTests
             .UseSqlite("Data Source=:memory:")
             .Options;
 
-        await using var dbContext = new FinVaultInvestmentsDb(options);
+        await using var dbContext = new SqliteFinVaultInvestmentsDb(options);
         var cancellationToken = TestContext.Current.CancellationToken;
 
         await dbContext.Database.OpenConnectionAsync(cancellationToken);
@@ -253,7 +254,7 @@ public class InvestmentsServiceTests
             .UseSqlite("Data Source=:memory:")
             .Options;
 
-        await using var dbContext = new FinVaultInvestmentsDb(options);
+        await using var dbContext = new SqliteFinVaultInvestmentsDb(options);
         var cancellationToken = TestContext.Current.CancellationToken;
 
         await dbContext.Database.OpenConnectionAsync(cancellationToken);
