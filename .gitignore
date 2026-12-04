@@ -41,7 +41,17 @@ src/frontend/.vscode/
 *.bat
 *.ps1
 /.vscode/launch.json
-/Data/input
 /Scripts/load-env.sh
 /dotnet-install.sh
 /.sonarqube
+
+
+########################################
+# Pasta de dados (root-level only)
+########################################
+# Evita ignorar pastas "Data" dentro dos microserviços
+/Data/uploads/
+
+# Dados financeiros reais e resultados sintéticos locais
+/data/input/
+/data/output/
