@@ -1,12 +1,13 @@
-using System.Text.Json;
 using FluentAssertions;
 using Gclopes.FinVault.Investments.Data;
 using Gclopes.FinVault.Investments.DTO;
 using Gclopes.FinVault.Investments.Services.Implementations;
 using Gclopes.FinVault.Investments.Services.Interfaces;
+using Gclopes.FinVault.Investments.Tests.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Moq;
+using System.Text.Json;
 
 namespace Gclopes.FinVault.Investments.Tests.Services;
 
@@ -19,7 +20,7 @@ public class Trading212StatementPersistenceTests
             .UseSqlite("Data Source=:memory:")
             .Options;
 
-        await using var dbContext = new FinVaultInvestmentsDb(options);
+        await using var dbContext = new SqliteFinVaultInvestmentsDb(options);
         await dbContext.Database.OpenConnectionAsync(TestContext.Current.CancellationToken);
         await dbContext.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
 
@@ -71,7 +72,7 @@ public class Trading212StatementPersistenceTests
             .UseSqlite("Data Source=:memory:")
             .Options;
 
-        await using var dbContext = new FinVaultInvestmentsDb(options);
+        await using var dbContext = new SqliteFinVaultInvestmentsDb(options);
         await dbContext.Database.OpenConnectionAsync(TestContext.Current.CancellationToken);
         await dbContext.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
 
