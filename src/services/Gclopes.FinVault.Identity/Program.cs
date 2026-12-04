@@ -19,7 +19,8 @@ public partial class Program
             .AddFinVaultPersistence(builder.Configuration)
             .AddFinVaultIdentity()
             .AddFinVaultAuthentication(builder.Configuration)
-            .AddFinVaultApplication();
+            .AddFinVaultApplication()
+            .AddFinVaultRateLimiting(builder.Environment);
 
         var app = builder.Build();
 
