@@ -29,12 +29,9 @@ services:
       resources:
         limits:
           memory: 512M
-    ports:
-      - "7050:8080" # Maps local port 7050 to the .NET 10 container port 8080
     env_file:
       - .env  # Isto força o Docker a ler este ficheiro para este serviço
     environment:
-      ASPNETCORE_ENVIRONMENT: Development
       JwtSettings__Secret: ${JWT_SECRET:?JWT_SECRET is required}
       JwtSettings__Issuer: ${JWT_ISSUER:?JWT_ISSUER is required}
       JwtSettings__Audience: ${JWT_AUDIENCE:?JWT_AUDIENCE is required}
@@ -61,11 +58,10 @@ services:
       dockerfile: Dockerfile
     container_name: finvault-gateway
     ports:
-      - "5000:8080" # Maps public port 5000 to Gateway's .NET 10 port 8080
+      - "127.0.0.1:5000:8080" # Maps public port 5000 to Gateway's .NET 10 port 8080
     env_file:
       - .env  # Isto força o Docker a ler este ficheiro para este serviço
     environment:
-      ASPNETCORE_ENVIRONMENT: Development
       JwtSettings__Secret: ${JWT_SECRET:?JWT_SECRET is required}
       JwtSettings__Issuer: ${JWT_ISSUER:?JWT_ISSUER is required}
       JwtSettings__Audience: ${JWT_AUDIENCE:?JWT_AUDIENCE is required}
@@ -82,8 +78,8 @@ services:
     image: rabbitmq:3-management
     container_name: finvault-rabbitmq
     ports:
-      - "5672:5672"
-      - "15672:15672"
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
     environment:
       - RABBITMQ_DEFAULT_USER=${RABBITMQ_USER}
       - RABBITMQ_DEFAULT_PASS=${RABBITMQ_PASS}
@@ -106,7 +102,7 @@ services:
     image: mcr.microsoft.com/mssql/server:2022-latest
     container_name: finvault-sqlserver
     ports:
-      - "1433:1433"
+      - "127.0.0.1:1433:1433"
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD}"
@@ -129,8 +125,6 @@ services:
     build:
       context: .
       dockerfile: src/services/Gclopes.FinVault.CurrentAccount/Dockerfile
-    ports:
-      - "7001:8080"
     env_file:
       - .env  # Isto força o Docker a ler este ficheiro para este serviço
     environment:
@@ -158,8 +152,6 @@ services:
     build:
       context: .
       dockerfile: src/services/Gclopes.FinVault.Identity/Dockerfile
-    ports:
-      - "7008:8080"
     env_file:
       - .env  # Isto força o Docker a ler este ficheiro para este serviço
     environment:
@@ -186,8 +178,6 @@ services:
     build:
       context: .
       dockerfile: src/services/Gclopes.FinVault.Investments/Dockerfile
-    ports:
-      - "7005:8080"
     env_file:
       - .env  # Isto força o Docker a ler este ficheiro para este serviço
     environment:
@@ -213,8 +203,6 @@ services:
     build:
       context: .
       dockerfile: src/services/Gclopes.FinVault.PensionPlans/Dockerfile
-    ports:
-      - "7006:8080"
     env_file:
       - .env  # Isto força o Docker a ler este ficheiro para este serviço
     environment:
@@ -243,8 +231,6 @@ services:
       finvault-network:
         aliases:
           - pdf-parser
-    ports:
-      - "7003:8080"
     env_file:
       - .env
     environment:
@@ -269,8 +255,6 @@ services:
     build:
       context: .
       dockerfile: src/services/Gclopes.FinVault.SavingsCertificates/Dockerfile
-    ports:
-      - "7007:8080"
     env_file:
       - .env
     environment:
@@ -295,8 +279,6 @@ services:
       context: .
       dockerfile: src/services/Gclopes.FinVault.MarketPrices/Dockerfile
     container_name: market-prices-service
-    ports:
-      - "7012:8080"
     env_file:
       - .env  # Isto força o Docker a ler este ficheiro para este serviço
     environment:
