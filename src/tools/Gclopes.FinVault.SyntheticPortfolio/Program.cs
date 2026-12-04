@@ -16,6 +16,12 @@ public static class Program
     {
         var builder = Host.CreateApplicationBuilder(args);
 
+        if (!builder.Environment.IsDevelopment())
+        {
+            throw new InvalidOperationException(
+                "SyntheticPortfolio can only run in Development environment.");
+        }
+
         builder.Services.AddSyntheticPortfolioConfiguration(
             builder.Configuration);
 
