@@ -17,7 +17,10 @@ export class DocumentProcessingHubService {
   private hubConnection: signalR.HubConnection | null = null;
   private readonly documentProcessed = new Subject<UploadHistoryItem>();
 
-  constructor(private readonly authService: AuthService) {}
+  constructor(private authService: AuthService) {
+
+    this.authService.loggedOut$.subscribe(() => this.disconnect());
+  }
 
   // Emits every time DocumentIngestion reports a document as finished processing
   // (success or error), pushed live by the "documentProcessed" hub event.
@@ -32,11 +35,13 @@ export class DocumentProcessingHubService {
     }
 
     this.hubConnection = new signalR.HubConnectionBuilder()
-      // Reached through the Gateway's existing document-ingestion route/transform
-      // (/api/v1/document/{**catch-all} -> /api/document/{**catch-all}), so no extra
-      // Gateway configuration is needed beyond what /v1/document/upload already uses.
+      // Goes through the Gateway's dedicated document-hub-route
+      // (/api/v1/document/hub/{**catch-all} -> /api/document/hub/{**catch-all}).
+      // The Gateway and the service read the JWT from the access_token query string
+      // (JwtBearerEvents.OnMessageReceived), because WebSockets can't send the Authorization header.
       .withUrl(`${environment.gatewayUrl}/v1/document/hub`, {
-        accessTokenFactory: () => this.authService.getToken() ?? ''
+        accessTokenFactory: () => this.authService.getToken() ?? '',
+        withCredentials: true
       })
       .withAutomaticReconnect()
       .build();
@@ -46,6 +51,10 @@ export class DocumentProcessingHubService {
     });
 
     this.hubConnection.start().catch((error) => {
+      // Ignore the expected abort when disconnect() runs during negotiation
+      if (this.hubConnection === null) {
+        return;
+      }
       console.error('[DocumentProcessingHub] Connection failed:', error);
     });
   }
