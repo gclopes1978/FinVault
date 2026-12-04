@@ -32,8 +32,12 @@ def extract_document(file_path: str) -> dict:
         if not pdf.pages:
             raise ValueError("The PDF contains no pages.")
 
-        first_page_text = pdf.pages[0].extract_text() or ""
-        document_type = classify_document(first_page_text)
+        document_text = "\n".join(
+            page.extract_text() or ""
+            for page in pdf.pages[:3]
+        )
+
+        document_type = classify_document(document_text)
 
         parsers = {
             "trading212_statement": Trading212StatementParser.parse,
