@@ -1,6 +1,7 @@
 ﻿using Gclopes.FinVault.Identity.Application.Commands;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Gclopes.FinVault.Identity.Controllers;
 
@@ -14,6 +15,7 @@ public class AuthController(IMediator mediator) : ControllerBase
         return Ok("Auth Service is operational.");
     }
 
+    [EnableRateLimiting("AuthRegister")]
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterUserCommand command)
     {
@@ -27,6 +29,7 @@ public class AuthController(IMediator mediator) : ControllerBase
         return Ok(new { Message = "User registered successfully." });
     }
 
+    [EnableRateLimiting("AuthLogin")]
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginUserCommand command)
     {
