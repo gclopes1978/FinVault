@@ -1,28 +1,23 @@
 ﻿namespace Gclopes.FinVault.Investments.Data.Entities;
 
-public class Trading212Transaction
+public class Trading212Transaction : Trading212StatementRecord
 {
-    public int Id { get; set; } // Chave Primária gerada pela BD
-    public string UserId { get; set; } = string.Empty;
-    public string T212Id { get; set; } = string.Empty; // O ID que vem do CSV da T212
+    public Trading212PdfStatement Trading212PdfStatement { get; set; } = null!;
 
-    public string Action { get; set; } = string.Empty; // Market buy, Market sell, Dividend, etc.
-    public DateTime Time { get; set; }
-    public string Isin { get; set; } = string.Empty;
-    public string Ticker { get; set; } = string.Empty;
-    public string Name { get; set; } = string.Empty;
-    public string? Notes { get; set; } // Pode ser vazio
-    public decimal NumberOfShares { get; set; }
-    public decimal PricePerShare { get; set; }
-    public string CurrencyPricePerShare { get; set; } = string.Empty;
-    public decimal ExchangeRate { get; set; }
-    public decimal Total { get; set; }
-    public string CurrencyTotal { get; set; } = string.Empty;
-    public decimal WithholdingTax { get; set; }
-    public string CurrencyWithholdingTax { get; set; } = string.Empty;
-    public decimal StampDutyReserveTax { get; set; }
-    public string CurrencyStampDutyReserveTax { get; set; } = string.Empty;
-    public decimal CurrencyConversionFee { get; set; }
-    public string CurrencyCurrencyConversionFee { get; set; } = string.Empty;
-    public DateTime CreatedAt { get; set; }
+    public string? ExecutionDate { get; set; }
+    public string? Instrument { get; set; }
+    public string? Isin { get; set; }
+    public string? OrderId { get; set; }
+    public string? Direction { get; set; }
+    public string? Quantity { get; set; }
+    public string? ExecutionPrice { get; set; }
+    public string? ExecutionValue { get; set; }
+    public string? OrderType { get; set; }
+    public string? ExecutionVenue { get; set; }
+    public string? Session { get; set; }
+    public string? ExchangeRate { get; set; }
+    public string? ExchangeFee { get; set; }
+    public string? ExchangeAndGovernmentTaxes { get; set; }
+    public string? ReturnValue { get; set; }
+    public string? FinalValue { get; set; }
 }
