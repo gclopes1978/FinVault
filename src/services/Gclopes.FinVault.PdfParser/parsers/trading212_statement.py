@@ -630,8 +630,8 @@ class Trading212StatementParser:
                         break
 
             record = {
-                field: " ".join(parts).strip() or None
-                for field, parts in values.items()
+                field: " ".join(values.get(field, [])).strip() or None
+                for field in Trading212StatementParser.COLUMNS[header["type"]]
             }
 
             if not any(value is not None for value in record.values()):
@@ -662,8 +662,44 @@ class Trading212StatementParser:
         required_fields = Trading212StatementParser.REQUIRED_RECORD_FIELDS[
             header["type"]
         ]
-        return [
+
+        valid_records = [
             record
             for record in records
-            if all(record.get(field) is not None for field in required_fields)
+            if all(
+                record.get(field) is not None
+                for field in required_fields
+            )
         ]
+
+        # In investCashTransactions, the PDF extraction may place
+        # the time at the beginning of the transaction type.
+        # Move it to the "time" field, keeping the date.
+        if header["type"] == "investCashTransactions":
+            for record in valid_records:
+                transaction_type = record.get("type") or ""
+
+                match = re.match(
+                    r"^\s*(\d{2}:\d{2}:\d{2})\s+(.+?)\s*$",
+                    transaction_type,
+                )
+
+                if not match:
+                    continue
+
+                clock_time, clean_type = match.groups()
+                transaction_date = (record.get("time") or "").strip()
+
+                # Append the time only when the field contains
+                # a date without an existing time component.
+                if re.fullmatch(
+                    r"\d{4}-\d{2}-\d{2}",
+                    transaction_date,
+                ):
+                    record["time"] = (
+                        f"{transaction_date} {clock_time}"
+                    )
+
+                record["type"] = clean_type
+
+        return valid_records
