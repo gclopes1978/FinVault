@@ -9,23 +9,31 @@ public class Trading212PdfStatementConfiguration
 {
     public void Configure(EntityTypeBuilder<Trading212PdfStatement> entity)
     {
-        entity.HasKey(statement => new { statement.Id, statement.UserId });
-        
+        // Primary key
+        entity.HasKey(x => new { x.Id, x.UserId });
+
         entity.Property(x => x.Id)
             .ValueGeneratedOnAdd();
-        
-        entity.Property(statement => statement.SourceDocumentId)
-            .HasMaxLength(128)
-            .IsRequired();
 
-        entity.Property(statement => statement.UserId)
+        // User isolation
+        entity.Property(x => x.UserId)
             .HasMaxLength(450)
             .IsRequired();
 
-        entity.HasIndex(statement => new { statement.UserId, statement.SourceDocumentId })
+        // Source document
+        entity.Property(x => x.SourceDocumentId)
+            .HasMaxLength(128)
+            .IsRequired();
+
+        entity.HasIndex(x => new { x.UserId, x.SourceDocumentId })
             .IsUnique();
 
-        entity.Property(statement => statement.DataJson)
+        // Raw parser data
+        entity.Property(x => x.DataJson)
+            .IsRequired();
+
+        // Audit
+        entity.Property(x => x.ImportedAtUtc)
             .IsRequired();
     }
 }
