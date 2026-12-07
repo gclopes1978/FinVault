@@ -1,62 +1,174 @@
-import os
-import sys
 import json
 import pdfplumber
-# Assuming your PensionFundParser class is inside parsers/pension_fund.py
-from parsers.pension_fund import PensionFundParser
+from pathlib import Path
 from datetime import datetime, timezone
 
-def test_real_file():
-    print("=" * 60)
-    print(" FINVAULT - INTEGRATION TEST: PENSION FUND PARSER ")
-    print("=" * 60)
+from parsers.pension_fund import PensionFundParser
 
-    # Absolute path to your local PDF statement
-    pdf_path = r"C:\Projects\FinVault\Data\uploads\AR_PPR.pdf"
-    output_path = r"C:\Projects\FinVault\Data\uploads\AR_PPR.txt"
-    raw_txt_path = r"C:\Projects\FinVault\Data\uploads\AR_PPR_raw.txt"
-    
-    print(f"\n[INFO] Target file path: {pdf_path}")
 
-    # 1. Check if the directory and file actually exist before attempting to read
-    if not os.path.exists(pdf_path):
-        print(f"\n[CRITICAL ERROR] File not found at the specified location.")
-        print(f"Please verify if the file exists or if the path is correct.")
-        sys.exit(1)
+# ============================================================
+# CONFIGURATION
+# ============================================================
 
-    print("[INFO] File located successfully. Initializing pdfplumber...")
+INPUT_DIR = Path(r"C:\Projects\FinVault\Data\input\Fundo PPR")
 
-    # 2. Open the real PDF file and execute the parser
+OUTPUT_DIR = Path(
+    r"C:\Projects\FinVault\Data\output\pension-fund-diagnostics"
+)
+
+
+# ============================================================
+# PDF PROCESSING
+# ============================================================
+
+def process_pdf(pdf_path: Path) -> bool:
+
+    print("\n" + "=" * 80)
+    print(f"PROCESSING: {pdf_path.name}")
+    print("=" * 80)
+
+    document_output_dir = OUTPUT_DIR / pdf_path.stem
+    document_output_dir.mkdir(parents=True, exist_ok=True)
+
+    raw_txt_path = document_output_dir / f"{pdf_path.stem}_raw.txt"
+    json_path = document_output_dir / f"{pdf_path.stem}_parsed.json"
+
     try:
         with pdfplumber.open(pdf_path) as pdf:
-            full_text = ""
-            for page in pdf.pages:
-                full_text += page.extract_text()
-        with open(raw_txt_path, "w", encoding="utf-8") as raw_file:
-                raw_file.write(full_text)
-        json_payload = PensionFundParser.parse(pdf)
-        print("\n[SUCCESS] Document parsed completely without validation errors!")
-        print("\n--- TARGET JSON PAYLOAD FOR THE SERVICE ---")
-        with open(output_path, "w", encoding="utf-8") as f:
-            f.write(f"# Generated at: {datetime.now(timezone.utc).isoformat()}\n")
-            f.write(f"# Source PDF: {pdf_path}\n")
-            f.write(f"# Items found: {len(json_payload)}\n\n")
-            json.dump(json_payload, f, ensure_ascii=False, indent=2)
-            
-        # Print the exact formatted JSON that would be sent to your FinVault frontend/service
-        print(json.dumps(json_payload, indent=4, ensure_ascii=False))
-        print("-" * 43)
 
-    except ValueError as val_err:
-        print(f"\n[VALIDATION FAILED] The parser rejected the file due to data inconsistency:")
-        print(f" > {val_err}")
-        sys.exit(1)
-        
-    except Exception as err:
-        print(f"\n[CRITICAL ERROR] Failed to process the real PDF file:")
-        print(f" > {err}")
-        sys.exit(1)
+            if not pdf.pages:
+                raise ValueError("PDF contains no pages.")
+
+            # ------------------------------------------------
+            # 1. EXTRACT RAW TEXT
+            # ------------------------------------------------
+
+            full_text = ""
+
+            for page_number, page in enumerate(pdf.pages, start=1):
+
+                page_text = page.extract_text() or ""
+
+                full_text += (
+                    f"\n--- PAGE {page_number} ---\n"
+                    f"{page_text}\n"
+                )
+
+            with open(raw_txt_path, "w", encoding="utf-8") as file:
+                file.write(full_text)
+
+            print(f"[OK] Raw text saved: {raw_txt_path}")
+
+            # ------------------------------------------------
+            # 2. EXECUTE PENSION FUND PARSER
+            # ------------------------------------------------
+
+            payload = PensionFundParser.parse(pdf)
+
+            # ------------------------------------------------
+            # 3. GENERATE JSON
+            # ------------------------------------------------
+
+            json_output = json.dumps(
+                payload,
+                indent=4,
+                ensure_ascii=False
+            )
+
+            with open(json_path, "w", encoding="utf-8") as file:
+                file.write(json_output)
+
+            # ------------------------------------------------
+            # 4. DISPLAY RESULTS
+            # ------------------------------------------------
+
+            print("\nEXTRACTION SUMMARY")
+            print("-" * 50)
+
+            print(f"Document:       {pdf_path.name}")
+            print(f"Pages:          {len(pdf.pages)}")
+            print(f"Date:           {payload.get('Date')}")
+            print(f"Quantity:       {payload.get('Quantity')}")
+            print(f"Unit Price:     {payload.get('UnitPrice')}")
+            print(f"Valuation:      {payload.get('Valuation')}")
+
+            print("\nEXTRACTED JSON")
+            print("-" * 50)
+            print(json_output)
+
+            print(f"\n[OK] JSON saved: {json_path}")
+
+        return True
+
+    except Exception as error:
+
+        print(f"\n[ERROR] Failed to process: {pdf_path.name}")
+        print(f"Reason: {error}")
+
+        error_path = document_output_dir / f"{pdf_path.stem}_error.txt"
+
+        with open(error_path, "w", encoding="utf-8") as file:
+            file.write(str(error))
+
+        return False
+
+
+# ============================================================
+# MAIN
+# ============================================================
+
+def main():
+
+    print("=" * 80)
+    print("FINVAULT - PENSION FUND PDF EXTRACTION")
+    print("=" * 80)
+
+    print(f"\nInput directory:  {INPUT_DIR}")
+    print(f"Output directory: {OUTPUT_DIR}")
+
+    if not INPUT_DIR.exists():
+        print(f"\n[ERROR] Directory does not exist: {INPUT_DIR}")
+        return
+
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+    pdf_files = sorted(
+        file for file in INPUT_DIR.iterdir()
+        if file.is_file() and file.suffix.lower() == ".pdf"
+    )
+
+    if not pdf_files:
+        print("\n[WARNING] No PDF documents found.")
+        return
+
+    print(f"\nFound {len(pdf_files)} PDF document(s).")
+
+    successful = 0
+    failed = 0
+
+    for pdf_path in pdf_files:
+
+        if process_pdf(pdf_path):
+            successful += 1
+        else:
+            failed += 1
+
+    # --------------------------------------------------------
+    # FINAL SUMMARY
+    # --------------------------------------------------------
+
+    print("\n" + "=" * 80)
+    print("FINAL PROCESSING SUMMARY")
+    print("=" * 80)
+
+    print(f"Total PDFs:  {len(pdf_files)}")
+    print(f"Successful:  {successful}")
+    print(f"Failed:      {failed}")
+
+    print(f"\nResults saved in:\n{OUTPUT_DIR}")
+
+    print("\nProcessing completed.")
+
 
 if __name__ == "__main__":
-    test_real_file()
-    print("\n" + "=" * 60)
+    main()
