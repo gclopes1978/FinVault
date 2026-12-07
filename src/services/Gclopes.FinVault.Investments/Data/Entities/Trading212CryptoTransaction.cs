@@ -1,31 +1,20 @@
 ﻿namespace Gclopes.FinVault.Investments.Data.Entities;
 
 /// <summary>
-/// Represents an executed cryptocurrency transaction from Trading212.
+/// Represents an executed cryptocurrency transaction extracted from a Trading212 PDF statement.
 /// </summary>
-public class Trading212CryptoTransaction
+public class Trading212CryptoTransaction : Trading212StatementRecord
 {
-    public int Id { get; set; }
-
-    public string UserId { get; set; } = string.Empty;
-
-    public string ExecutionId { get; set; } = string.Empty;
-
-    public string OrderId { get; set; } = string.Empty;
-
-    public string AssetSymbol { get; set; } = string.Empty;
-
-    public string Direction { get; set; } = string.Empty;
-
-    public DateTime Time { get; set; }
-
-    public decimal Quantity { get; set; }
-
-    public decimal ExecutionPrice { get; set; }
-
-    public decimal Value { get; set; }
-
-    public decimal RealizedProfitLoss { get; set; }
-
-    public DateTime CreatedAt { get; set; }
+    
+    // Transaction data extracted from the PDF
+    public string? ExecutionDate { get; set; }
+    public string? AssetSymbol { get; set; }
+    public string? AssetName { get; set; }
+    public string? OrderId { get; set; }
+    public string? ExecutionId { get; set; }
+    public string? Direction { get; set; }
+    public string? Quantity { get; set; }
+    public string? ExecutionPrice { get; set; }
+    public string? Value { get; set; }
+    public string? RealizedProfitLoss { get; set; }
 }
