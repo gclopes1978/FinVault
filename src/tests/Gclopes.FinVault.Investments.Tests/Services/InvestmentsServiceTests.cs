@@ -2,58 +2,92 @@
 using Gclopes.FinVault.Investments.Data;
 using Gclopes.FinVault.Investments.Data.Entities;
 using Gclopes.FinVault.Investments.Services.Implementations;
-using Gclopes.FinVault.Investments.Services.Interfaces;
 using Gclopes.FinVault.Investments.Tests.Data;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
-using Moq;
-using System.Globalization;
 
 namespace Gclopes.FinVault.Investments.Tests.Services;
 
 public class InvestmentsServiceTests
 {
-    [Fact]
-    public async Task GetPortfolioAsync_ShouldReturnCryptoPosition_WhenCryptoIsPurchased()
+    private const string UserId = "user-001";
+
+    private static async Task<FinVaultInvestmentsDb> CreateDbContextAsync()
     {
-        // Arrange
         var options = new DbContextOptionsBuilder<FinVaultInvestmentsDb>()
             .UseSqlite("Data Source=:memory:")
             .Options;
 
-        await using var dbContext = new SqliteFinVaultInvestmentsDb(options);
-        await dbContext.Database.OpenConnectionAsync(TestContext.Current.CancellationToken);
-        await dbContext.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
+        var dbContext = new SqliteFinVaultInvestmentsDb(options);
 
-        dbContext.Trading212CryptoTransactions.Add(
-            new Trading212CryptoTransaction
-            {
-                UserId = "user-001",
-                ExecutionId = "EXEC-001",
-                OrderId = "ORDER-001",
-                AssetSymbol = "BTC",
-                Direction = "Buy",
-                Time = new DateTime(2026, 1, 10, 0, 0, 0, DateTimeKind.Utc),
-                Quantity = 0.5m,
-                ExecutionPrice = 60000m,
-                Value = 30000m,
-                RealizedProfitLoss = 0m
-            });
+        await dbContext.Database.OpenConnectionAsync(
+            TestContext.Current.CancellationToken);
 
-        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await dbContext.Database.EnsureCreatedAsync(
+            TestContext.Current.CancellationToken);
 
-        var xtbImporter = new Mock<IXtbExcelImporter>();
-        var logger = Mock.Of<ILogger<InvestmentsService>>();
+        return dbContext;
+    }
 
-        var service = new InvestmentsService(
-            dbContext,
-            xtbImporter.Object,
-            logger);
+    private static Trading212PdfStatement CreateStatement()
+    {
+        return new Trading212PdfStatement
+        {
+            Id = 1,
+            UserId = UserId,
+            SourceDocumentId = "document-001",
+            DataJson = "{}",
+            ImportedAtUtc = DateTime.UtcNow
+        };
+    }
 
-        // Act
-        var result = await service.GetPortfolioAsync("user-001", TestContext.Current.CancellationToken);
+    private static Trading212CryptoPosition CreateCryptoPosition(
+        int id,
+        string symbol,
+        string quantity,
+        string openPrice,
+        string currentPrice,
+        string value)
+    {
+        return new Trading212CryptoPosition
+        {
+            Id = id,
+            UserId = UserId,
+            Trading212PdfStatementId = 1,
+            CreatedAtUtc = DateTime.UtcNow,
+            AssetSymbol = symbol,
+            AssetName = symbol,
+            Quantity = quantity,
+            OpenPrice = openPrice,
+            CurrentPrice = currentPrice,
+            Value = value
+        };
+    }
 
-        // Assert
+    [Fact]
+    public async Task GetPortfolioAsync_ShouldReturnCryptoPosition_WhenCryptoPositionExists()
+    {
+        await using var dbContext = await CreateDbContextAsync();
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        dbContext.Trading212PdfStatements.Add(CreateStatement());
+
+        dbContext.Trading212CryptoPositions.Add(
+            CreateCryptoPosition(
+                1,
+                "BTC",
+                "0,5",
+                "60000",
+                "65000",
+                "32500"));
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        var service = new PortfolioService(dbContext);
+
+        var result = await service.GetPortfolioAsync(
+            UserId,
+            cancellationToken);
+
         result.Should().ContainSingle();
 
         var position = result.Single();
@@ -63,67 +97,40 @@ public class InvestmentsServiceTests
         position.AssetClass.Should().Be(AssetClass.Crypto);
         position.Quantity.Should().Be(0.5m);
         position.AverageCost.Should().Be(60000m);
-        position.CurrentValue.Should().Be(0m);
+        position.CurrentPrice.Should().Be(65000m);
+        position.CurrentValue.Should().Be(32500m);
     }
 
     [Fact]
-    public async Task GetPortfolioAsync_ShouldCalculateRemainingPosition_WhenCryptoIsPartiallySold()
+    public async Task GetPortfolioAsync_ShouldReturnRemainingQuantity_WhenCryptoPositionIsPartiallySold()
     {
-        // Arrange
-        var options = new DbContextOptionsBuilder<FinVaultInvestmentsDb>()
-            .UseSqlite("Data Source=:memory:")
-            .Options;
-
-        await using var dbContext = new SqliteFinVaultInvestmentsDb(options);
+        await using var dbContext = await CreateDbContextAsync();
         var cancellationToken = TestContext.Current.CancellationToken;
 
-        await dbContext.Database.OpenConnectionAsync(cancellationToken);
-        await dbContext.Database.EnsureCreatedAsync(cancellationToken);
+        dbContext.Trading212PdfStatements.Add(CreateStatement());
 
-        dbContext.Trading212CryptoTransactions.AddRange(
-            new Trading212CryptoTransaction
-            {
-                UserId = "user-001",
-                ExecutionId = "EXEC-001",
-                OrderId = "ORDER-001",
-                AssetSymbol = "BTC",
-                Direction = "Buy",
-                Time = new DateTime(2026, 1, 10, 0, 0, 0, DateTimeKind.Utc),
-                Quantity = 1m,
-                ExecutionPrice = 60000m,
-                Value = 60000m
-            },
-            new Trading212CryptoTransaction
-            {
-                UserId = "user-001",
-                ExecutionId = "EXEC-002",
-                OrderId = "ORDER-002",
-                AssetSymbol = "BTC",
-                Direction = "Sell",
-                Time = new DateTime(2026, 2, 10, 0, 0, 0, DateTimeKind.Utc),
-                Quantity = 0.4m,
-                ExecutionPrice = 70000m,
-                Value = 28000m,
-                RealizedProfitLoss = 4000m
-            });
+        dbContext.Trading212CryptoPositions.Add(
+            CreateCryptoPosition(
+                1,
+                "BTC",
+                "0,6",
+                "60000",
+                "70000",
+                "42000"));
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        var service = new InvestmentsService(
-            dbContext,
-            Mock.Of<IXtbExcelImporter>(),
-            Mock.Of<ILogger<InvestmentsService>>());
+        var service = new PortfolioService(dbContext);
 
-        // Act
-        var result = await service.GetPortfolioAsync("user-001", cancellationToken);
+        var result = await service.GetPortfolioAsync(
+            UserId,
+            cancellationToken);
 
-        // Assert
         result.Should().ContainSingle();
 
         var position = result.Single();
 
         position.Symbol.Should().Be("BTC");
-        position.AssetClass.Should().Be(AssetClass.Crypto);
         position.Quantity.Should().Be(0.6m);
         position.AverageCost.Should().Be(60000m);
     }
@@ -131,184 +138,94 @@ public class InvestmentsServiceTests
     [Fact]
     public async Task GetPortfolioAsync_ShouldNotReturnPosition_WhenCryptoIsFullySold()
     {
-        // Arrange
-        var options = new DbContextOptionsBuilder<FinVaultInvestmentsDb>()
-            .UseSqlite("Data Source=:memory:")
-            .Options;
-
-        await using var dbContext = new SqliteFinVaultInvestmentsDb(options);
+        await using var dbContext = await CreateDbContextAsync();
         var cancellationToken = TestContext.Current.CancellationToken;
 
-        await dbContext.Database.OpenConnectionAsync(cancellationToken);
-        await dbContext.Database.EnsureCreatedAsync(cancellationToken);
-
-        dbContext.Trading212CryptoTransactions.AddRange(
-            new Trading212CryptoTransaction
-            {
-                UserId = "user-001",
-                ExecutionId = "EXEC-001",
-                OrderId = "ORDER-001",
-                AssetSymbol = "BTC",
-                Direction = "Buy",
-                Time = new DateTime(2026, 1, 10, 0, 0, 0, DateTimeKind.Utc),
-                Quantity = 0.5m,
-                ExecutionPrice = 60000m,
-                Value = 30000m
-            },
-            new Trading212CryptoTransaction
-            {
-                UserId = "user-001",
-                ExecutionId = "EXEC-002",
-                OrderId = "ORDER-002",
-                AssetSymbol = "BTC",
-                Direction = "Sell",
-                Time = new DateTime(2026, 2, 10, 0, 0, 0, DateTimeKind.Utc),
-                Quantity = 0.5m,
-                ExecutionPrice = 70000m,
-                Value = 35000m,
-                RealizedProfitLoss = 5000m
-            });
+        dbContext.Trading212PdfStatements.Add(CreateStatement());
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        var service = new InvestmentsService(
-            dbContext,
-            Mock.Of<IXtbExcelImporter>(),
-            Mock.Of<ILogger<InvestmentsService>>());
+        var service = new PortfolioService(dbContext);
 
-        // Act
-        var result = await service.GetPortfolioAsync("user-001", cancellationToken);
+        var result = await service.GetPortfolioAsync(
+            UserId,
+            cancellationToken);
 
-        // Assert
         result.Should().BeEmpty();
     }
+
     [Fact]
     public async Task GetPortfolioAsync_ShouldReturnIndependentPositions_WhenMultipleCryptosExist()
     {
-        // Arrange
-        var options = new DbContextOptionsBuilder<FinVaultInvestmentsDb>()
-            .UseSqlite("Data Source=:memory:")
-            .Options;
-
-        await using var dbContext = new SqliteFinVaultInvestmentsDb(options);
+        await using var dbContext = await CreateDbContextAsync();
         var cancellationToken = TestContext.Current.CancellationToken;
 
-        await dbContext.Database.OpenConnectionAsync(cancellationToken);
-        await dbContext.Database.EnsureCreatedAsync(cancellationToken);
+        dbContext.Trading212PdfStatements.Add(CreateStatement());
 
-        dbContext.Trading212CryptoTransactions.AddRange(
-            new Trading212CryptoTransaction
-            {
-                UserId = "user-001",
-                ExecutionId = "EXEC-001",
-                OrderId = "ORDER-001",
-                AssetSymbol = "BTC",
-                Direction = "Buy",
-                Time = new DateTime(2026, 1, 10, 0, 0, 0, DateTimeKind.Utc),
-                Quantity = 0.5m,
-                ExecutionPrice = 60000m,
-                Value = 30000m
-            },
-            new Trading212CryptoTransaction
-            {
-                UserId = "user-001",
-                ExecutionId = "EXEC-002",
-                OrderId = "ORDER-002",
-                AssetSymbol = "ETH",
-                Direction = "Buy",
-                Time = new DateTime(2026, 1, 11, 0, 0, 0, DateTimeKind.Utc),
-                Quantity = 2m,
-                ExecutionPrice = 3000m,
-                Value = 6000m
-            });
+        dbContext.Trading212CryptoPositions.AddRange(
+            CreateCryptoPosition(
+                1,
+                "BTC",
+                "0,5",
+                "60000",
+                "65000",
+                "32500"),
+            CreateCryptoPosition(
+                2,
+                "ETH",
+                "2",
+                "3000",
+                "3500",
+                "7000"));
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        var service = new InvestmentsService(
-            dbContext,
-            Mock.Of<IXtbExcelImporter>(),
-            Mock.Of<ILogger<InvestmentsService>>());
+        var service = new PortfolioService(dbContext);
 
-        // Act
-        var result = await service.GetPortfolioAsync("user-001", cancellationToken);
+        var result = await service.GetPortfolioAsync(
+            UserId,
+            cancellationToken);
 
-        // Assert
         result.Should().HaveCount(2);
 
-        var bitcoin = result.Single(p => p.Symbol == "BTC");
+        var bitcoin = result.Single(x => x.Symbol == "BTC");
+
         bitcoin.AssetClass.Should().Be(AssetClass.Crypto);
         bitcoin.Quantity.Should().Be(0.5m);
         bitcoin.AverageCost.Should().Be(60000m);
 
-        var ethereum = result.Single(p => p.Symbol == "ETH");
+        var ethereum = result.Single(x => x.Symbol == "ETH");
+
         ethereum.AssetClass.Should().Be(AssetClass.Crypto);
         ethereum.Quantity.Should().Be(2m);
         ethereum.AverageCost.Should().Be(3000m);
     }
 
     [Fact]
-    public async Task GetPortfolioAsync_ShouldCalculateWeightedAverageCost_WhenMultiplePurchasesHaveDifferentPrices()
+    public async Task GetPortfolioAsync_ShouldUsePositionOpenPrice_WhenPositionExists()
     {
-        // Arrange
-        var options = new DbContextOptionsBuilder<FinVaultInvestmentsDb>()
-            .UseSqlite("Data Source=:memory:")
-            .Options;
-
-        await using var dbContext = new SqliteFinVaultInvestmentsDb(options);
+        await using var dbContext = await CreateDbContextAsync();
         var cancellationToken = TestContext.Current.CancellationToken;
 
-        await dbContext.Database.OpenConnectionAsync(cancellationToken);
-        await dbContext.Database.EnsureCreatedAsync(cancellationToken);
+        dbContext.Trading212PdfStatements.Add(CreateStatement());
 
-        dbContext.Trading212CryptoTransactions.AddRange(
-            new Trading212CryptoTransaction
-            {
-                UserId = "user-001",
-                ExecutionId = "EXEC-001",
-                OrderId = "ORDER-001",
-                AssetSymbol = "BTC",
-                Direction = "Buy",
-                Time = new DateTime(2026, 1, 10, 0, 0, 0, DateTimeKind.Utc),
-                Quantity = 1m,
-                ExecutionPrice = 60000m,
-                Value = 60000m
-            },
-            new Trading212CryptoTransaction
-            {
-                UserId = "user-001",
-                ExecutionId = "EXEC-002",
-                OrderId = "ORDER-002",
-                AssetSymbol = "BTC",
-                Direction = "Buy",
-                Time = new DateTime(2026, 2, 10, 0, 0, 0, DateTimeKind.Utc),
-                Quantity = 1m,
-                ExecutionPrice = 80000m,
-                Value = 80000m
-            },
-            new Trading212CryptoTransaction
-            {
-                UserId = "user-001",
-                ExecutionId = "EXEC-003",
-                OrderId = "ORDER-003",
-                AssetSymbol = "BTC",
-                Direction = "Sell",
-                Time = new DateTime(2026, 3, 10, 0, 0, 0, DateTimeKind.Utc),
-                Quantity = 0.5m,
-                ExecutionPrice = 90000m,
-                Value = 45000m
-            });
+        dbContext.Trading212CryptoPositions.Add(
+            CreateCryptoPosition(
+                1,
+                "BTC",
+                "1,5",
+                "70000",
+                "90000",
+                "135000"));
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        var service = new InvestmentsService(
-            dbContext,
-            Mock.Of<IXtbExcelImporter>(),
-            Mock.Of<ILogger<InvestmentsService>>());
+        var service = new PortfolioService(dbContext);
 
-        // Act
-        var result = await service.GetPortfolioAsync("user-001", cancellationToken);
+        var result = await service.GetPortfolioAsync(
+            UserId,
+            cancellationToken);
 
-        // Assert
         result.Should().ContainSingle();
 
         var position = result.Single();
