@@ -20,6 +20,7 @@ public static class Program
             .AddGatewaySwagger()
             .AddGatewayAuthentication(builder.Configuration)
             .AddGatewayReverseProxy(builder.Configuration)
+            .AddGatewayRateLimiting()
             .AddGatewayResilience();
 
         var app = builder.Build();
