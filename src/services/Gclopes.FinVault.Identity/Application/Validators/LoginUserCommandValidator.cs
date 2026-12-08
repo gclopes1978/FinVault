@@ -9,9 +9,13 @@ public class LoginUserCommandValidator : AbstractValidator<LoginUserCommand>
     {
         RuleFor(x => x.Email)
             .NotEmpty().WithMessage("Email is required.")
+            .MaximumLength(256).WithMessage("Email is too long.")
             .EmailAddress().WithMessage("A valid email is required.");
 
         RuleFor(x => x.Password)
-            .NotEmpty().WithMessage("Password is required.");
+            .NotEmpty().WithMessage("Password is required.")
+            .MaximumLength(128).WithMessage("Password is too long.");
+
+        RuleFor(x => x.CaptchaToken).MaximumLength(2048);
     }
 }
