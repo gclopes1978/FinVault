@@ -1,6 +1,7 @@
-﻿using System.Net;
+﻿using FluentValidation;
+using Gclopes.FinVault.Identity.Application.Exceptions;
+using System.Net;
 using System.Text.Json;
-using FluentValidation;
 
 namespace Gclopes.FinVault.Identity.Middlewares;
 
@@ -16,6 +17,11 @@ public class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Exception
         {
             await HandleValidationExceptionAsync(context, ex);
         }
+        catch (CaptchaRequiredException)
+        {
+            // 428 is deliberate: distinct from 401 (bad credentials) and 429 (rate limited)
+            await HandleCaptchaRequiredExceptionAsync(context);
+        }
         catch (Exception ex)
         {
             logger.LogError(ex, "An unexpected error occurred.");
@@ -23,6 +29,12 @@ public class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Exception
         }
     }
 
+    private static async Task HandleCaptchaRequiredExceptionAsync(HttpContext context)
+    {
+        context.Response.StatusCode = StatusCodes.Status428PreconditionRequired;
+        context.Response.ContentType = "application/json";
+        await context.Response.WriteAsync("""{"code":"captcha_required"}""", context.RequestAborted);
+    }
     private static async Task HandleValidationExceptionAsync(HttpContext context, ValidationException exception)
     {
         context.Response.StatusCode = (int)HttpStatusCode.BadRequest;
