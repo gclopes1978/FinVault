@@ -41,7 +41,7 @@ public static class WebApplicationExtensions
 
         app.UseCors(
             CorsServiceCollectionExtensions.GetGatewayCorsPolicyName());
-
+        app.UseRateLimiter();
         app.UseAuthentication();
         app.UseAuthorization();
 
