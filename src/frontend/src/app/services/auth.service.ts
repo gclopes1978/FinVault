@@ -25,6 +25,7 @@ const TOKEN_STORAGE_KEY = 'finvault_access_token';
 export interface LoginRequest {
   email: string;
   password: string;
+  captchaToken?: string;
 }
 
 // Define a type-safe contract for the payload submitted to the register endpoint
