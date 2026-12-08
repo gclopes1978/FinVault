@@ -1,6 +1,9 @@
 ﻿using FluentValidation;
 using Gclopes.FinVault.Identity.Application.Behaviors;
-using Gclopes.FinVault.Identity.Services;
+using Gclopes.FinVault.Identity.Application.Commands;
+using Gclopes.FinVault.Identity.Application.DTOs;
+using Gclopes.FinVault.Identity.Services.Implementations;
+using Gclopes.FinVault.Identity.Services.Interfaces;
 using MediatR;
 
 namespace Gclopes.FinVault.Identity.DependencyInjection;
@@ -28,6 +31,11 @@ public static class ApplicationServiceCollectionExtensions
             configuration.RegisterServicesFromAssembly(typeof(Program).Assembly);
             configuration.AddOpenBehavior(typeof(ValidationBehavior<,>));
         });
+
+        services.AddHttpContextAccessor();
+        services.AddSingleton<ILoginAttemptStore, LoginAttemptStore>();
+        services.AddHttpClient<ITurnstileVerifier, TurnstileVerifier>(c => c.Timeout = TimeSpan.FromSeconds(3));
+        services.AddScoped<IPipelineBehavior<LoginUserCommand, AuthenticationResponse?>, LoginThrottlingBehavior>();
 
         services.AddControllers();
 
