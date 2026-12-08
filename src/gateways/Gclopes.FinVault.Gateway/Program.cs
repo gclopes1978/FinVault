@@ -21,6 +21,7 @@ public static class Program
             .AddGatewayAuthentication(builder.Configuration)
             .AddGatewayReverseProxy(builder.Configuration)
             .AddGatewayRateLimiting()
+            .AddGatewayForwardedHeaders(builder.Configuration)
             .AddGatewayResilience();
 
         var app = builder.Build();
