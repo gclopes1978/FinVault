@@ -1,5 +1,5 @@
 ﻿using FluentAssertions;
-using Gclopes.FinVault.Identity.Services;
+using Gclopes.FinVault.Identity.Services.Implementations;
 using Konscious.Security.Cryptography;
 using Microsoft.AspNetCore.Identity;
 using System.Security.Cryptography;
