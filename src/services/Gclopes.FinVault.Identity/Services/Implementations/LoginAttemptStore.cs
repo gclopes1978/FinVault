@@ -28,15 +28,21 @@ namespace Gclopes.FinVault.Identity.Services.Implementations
         private int Read(string key) =>
             _cache.TryGetValue(key, out Counter? c) ? Volatile.Read(ref c!.Value) : 0;
 
+        private readonly object _gate = new();
+
         private void Increment(string key, TimeSpan window)
         {
-            var counter = _cache.GetOrCreate(key, entry =>
+            // GetOrCreate is not atomic: two threads creating the same key would overwrite each other's counter
+            lock (_gate)
             {
-                entry.Size = 1;
-                entry.AbsoluteExpirationRelativeToNow = window;
-                return new Counter();
-            })!;
-            Interlocked.Increment(ref counter.Value);
+                var counter = _cache.GetOrCreate(key, entry =>
+                {
+                    entry.Size = 1;
+                    entry.AbsoluteExpirationRelativeToNow = window;
+                    return new Counter();
+                })!;
+                counter.Value++;
+            }
         }
 
         private static string Normalize(string email) => email.Trim().ToLowerInvariant();
