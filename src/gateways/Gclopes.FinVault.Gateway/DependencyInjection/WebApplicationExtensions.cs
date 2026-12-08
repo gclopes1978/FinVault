@@ -11,6 +11,12 @@ public static class WebApplicationExtensions
     public static WebApplication UseGatewayPipeline(
         this WebApplication app)
     {
+        // Only enabled when trusted proxy networks are configured. With empty trust lists
+        // the middleware would accept X-Forwarded-For from anyone and the rate limit could be bypassed.
+        var trustedNetworks = app.Configuration.GetSection("ForwardedHeaders:TrustedNetworks").Get<string[]>();
+        if (trustedNetworks is { Length: > 0 })
+            app.UseForwardedHeaders();
+
         if (app.Environment.IsDevelopment())
         {
             app.UseSwagger();
