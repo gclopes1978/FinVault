@@ -1,5 +1,5 @@
 ﻿using FluentAssertions;
-using Gclopes.FinVault.Identity.Services;
+using Gclopes.FinVault.Identity.Services.Implementations;
 using Xunit;
 
 namespace Gclopes.FinVault.Identity.Tests.UnitTests;
