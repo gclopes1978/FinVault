@@ -1,4 +1,4 @@
-﻿using Gclopes.FinVault.Identity.Services;
+﻿using Gclopes.FinVault.Identity.Services.Implementations;
 using Microsoft.AspNetCore.Identity;
 
 namespace Gclopes.FinVault.Identity.DependencyInjection;
