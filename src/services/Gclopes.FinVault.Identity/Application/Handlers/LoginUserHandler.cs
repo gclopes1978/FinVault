@@ -16,8 +16,8 @@ public class LoginUserHandler(
 {
     public async Task<AuthenticationResponse?> Handle(LoginUserCommand request, CancellationToken cancellationToken)
     {
-        // Attempt to sign in the user using the provided credentials
-        var result = await signInManager.PasswordSignInAsync(request.Email, request.Password, false, true);
+        // lockoutOnFailure=false: a hard lockout lets an attacker lock any known account
+        var result = await signInManager.PasswordSignInAsync(request.Email, request.Password, false, false);
 
         if (!result.Succeeded)
             return null;
