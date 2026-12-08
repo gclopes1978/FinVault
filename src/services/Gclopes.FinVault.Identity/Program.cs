@@ -23,7 +23,8 @@ public partial class Program
             .AddFinVaultRateLimiting(builder.Environment);
 
         var app = builder.Build();
-
+        if (app.Environment.IsProduction() && string.IsNullOrWhiteSpace(app.Configuration["Turnstile:SecretKey"]))
+            throw new InvalidOperationException("Turnstile:SecretKey is required in Production.");
         app.UseFinVaultPipeline();
 
         app.Run();
