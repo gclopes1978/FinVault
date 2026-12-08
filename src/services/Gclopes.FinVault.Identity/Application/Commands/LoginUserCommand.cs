@@ -3,4 +3,5 @@ using MediatR;
 
 namespace Gclopes.FinVault.Identity.Application.Commands;
 
-public record LoginUserCommand(string Email, string Password) : IRequest<AuthenticationResponse?>;
+public record LoginUserCommand(string Email, string Password, string? CaptchaToken = null)
+    : IRequest<AuthenticationResponse?>;
