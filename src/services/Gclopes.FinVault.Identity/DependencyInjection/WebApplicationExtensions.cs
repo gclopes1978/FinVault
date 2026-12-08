@@ -22,7 +22,7 @@ public static class WebApplicationExtensions
             app.UseSwaggerUI();
         }
         app.UseMiddleware<ExceptionHandlingMiddleware>();
-
+        app.UseForwardedHeaders();   // must run before UseRateLimiter
         app.UseRateLimiter();
         app.UseAuthentication();
         app.UseAuthorization();
