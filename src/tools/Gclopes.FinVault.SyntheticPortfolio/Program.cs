@@ -1,5 +1,4 @@
 using Gclopes.FinVault.SyntheticPortfolio.Extensions;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 namespace Gclopes.FinVault.SyntheticPortfolio;
@@ -25,7 +24,8 @@ public static class Program
         builder.Services.AddSyntheticPortfolioConfiguration(
             builder.Configuration);
 
-        builder.Services.AddSyntheticPortfolioInfrastructure();
+        builder.Services.AddSyntheticPortfolioInfrastructure(
+            builder.Configuration);
 
         using var host = builder.Build();
 
