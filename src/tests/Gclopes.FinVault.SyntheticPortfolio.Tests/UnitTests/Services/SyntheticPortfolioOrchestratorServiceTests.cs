@@ -1,7 +1,6 @@
 ﻿using FluentAssertions;
 using Gclopes.FinVault.SyntheticPortfolio.Abstractions;
 using Gclopes.FinVault.SyntheticPortfolio.Models;
-using Gclopes.FinVault.SyntheticPortfolio.Models.Xtb;
 using Gclopes.FinVault.SyntheticPortfolio.Services;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -12,15 +11,27 @@ public sealed class SyntheticPortfolioOrchestratorServiceTests
 {
     private readonly Mock<IInputDocumentDiscoveryService> _documentDiscoveryMock = new();
     private readonly Mock<IPdfExtractionService> _pdfExtractionMock = new();
+    private readonly Mock<IDemoPortfolioSeedService> _seedServiceMock = new();
     private readonly Mock<ILogger<SyntheticPortfolioOrchestratorService>> _loggerMock = new();
-    private readonly Mock<IXtbExcelExtractionService> _xtbExcelExtractionMock = new();
 
     private SyntheticPortfolioOrchestratorService CreateSut()
     {
+        _seedServiceMock
+            .Setup(service => service.SeedPdfAsync(
+                It.IsAny<InputDocument>(),
+                It.IsAny<string>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(0);
+        _seedServiceMock
+            .Setup(service => service.SeedXtbAsync(
+                It.IsAny<InputDocument>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(0);
+
         return new SyntheticPortfolioOrchestratorService(
             _documentDiscoveryMock.Object,
             _pdfExtractionMock.Object,
-            _xtbExcelExtractionMock.Object,
+            _seedServiceMock.Object,
             _loggerMock.Object);
     }
 
@@ -65,6 +76,13 @@ public sealed class SyntheticPortfolioOrchestratorServiceTests
         _pdfExtractionMock.Verify(
             service => service.ExtractAsync(
                 document.FilePath,
+                cancellationToken),
+            Times.Once);
+
+        _seedServiceMock.Verify(
+            service => service.SeedPdfAsync(
+                document,
+                "{\"status\":\"synthetic\"}",
                 cancellationToken),
             Times.Once);
     }
@@ -176,18 +194,6 @@ public sealed class SyntheticPortfolioOrchestratorServiceTests
             .Setup(service => service.DiscoverAsync(cancellationToken))
             .ReturnsAsync([document]);
 
-        _xtbExcelExtractionMock
-            .Setup(service => service.ExtractAsync(
-                document.FilePath,
-                cancellationToken))
-            .ReturnsAsync(new XtbExtractionResult(
-                1,
-                1,
-                1,
-                [],
-                [],
-                []));
-
         var sut = CreateSut();
 
         // Act
@@ -196,9 +202,9 @@ public sealed class SyntheticPortfolioOrchestratorServiceTests
         // Assert
         await act.Should().NotThrowAsync();
 
-        _xtbExcelExtractionMock.Verify(
-            service => service.ExtractAsync(
-                document.FilePath,
+        _seedServiceMock.Verify(
+            service => service.SeedXtbAsync(
+                document,
                 cancellationToken),
             Times.Once);
 
@@ -336,17 +342,17 @@ public sealed class SyntheticPortfolioOrchestratorServiceTests
             "statement.xlsx",
             InputDocumentType.Xtb);
 
+        var sut = CreateSut();
+
         _documentDiscoveryMock
             .Setup(service => service.DiscoverAsync(cancellationToken))
             .ReturnsAsync([document]);
 
-        _xtbExcelExtractionMock
-            .Setup(service => service.ExtractAsync(
-                document.FilePath,
+        _seedServiceMock
+            .Setup(service => service.SeedXtbAsync(
+                document,
                 cancellationToken))
             .ThrowsAsync(new InvalidDataException("Invalid XTB workbook."));
-
-        var sut = CreateSut();
 
         // Act
         var act = () => sut.ExecuteAsync(cancellationToken);
