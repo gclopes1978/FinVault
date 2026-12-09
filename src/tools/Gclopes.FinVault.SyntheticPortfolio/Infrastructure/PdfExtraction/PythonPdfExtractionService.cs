@@ -23,11 +23,11 @@ public sealed class PythonPdfExtractionService(
 
         var absoluteFilePath = ValidateInputFile(filePath);
 
-        var scriptPath = GetRequiredFilePath(
+        var scriptPath = PathResolver.ResolveRequiredFilePath(
             _options.PdfParserScriptPath,
             "The Python PDF parser script was not found.");
 
-        var pythonExecutable = GetRequiredFilePath(
+        var pythonExecutable = PathResolver.ResolveRequiredFilePath(
             _options.PythonExecutable,
             "The configured Python executable was not found.");
 
@@ -53,7 +53,8 @@ public sealed class PythonPdfExtractionService(
         }
 
         var absoluteFilePath = Path.GetFullPath(filePath);
-        var inputDirectory = Path.GetFullPath(_options.InputDirectory);
+        var inputDirectory = PathResolver.ResolveExistingDirectory(
+            _options.InputDirectory);
 
         var relativePath = Path.GetRelativePath(
             inputDirectory,
@@ -85,22 +86,6 @@ public sealed class PythonPdfExtractionService(
         }
 
         return absoluteFilePath;
-    }
-
-    private static string GetRequiredFilePath(
-        string filePath,
-        string errorMessage)
-    {
-        var absolutePath = Path.GetFullPath(filePath);
-
-        if (!File.Exists(absolutePath))
-        {
-            throw new FileNotFoundException(
-                errorMessage,
-                absolutePath);
-        }
-
-        return absolutePath;
     }
 
     private async Task<string> ExecuteParserAsync(
