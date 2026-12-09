@@ -1,13 +1,18 @@
 using Gclopes.FinVault.SyntheticPortfolio.Abstractions;
 using Gclopes.FinVault.SyntheticPortfolio.Configuration;
+using Gclopes.FinVault.Investments.Data;
+using Gclopes.FinVault.Investments.Services.Implementations;
+using Gclopes.FinVault.Investments.Services.Implementations.Trading212;
+using Gclopes.FinVault.Investments.Services.Interfaces;
 using Gclopes.FinVault.SyntheticPortfolio.Infrastructure.Discovery;
 using Gclopes.FinVault.SyntheticPortfolio.Infrastructure.Hosting;
-using Gclopes.FinVault.SyntheticPortfolio.Infrastructure.Ollama;
 using Gclopes.FinVault.SyntheticPortfolio.Infrastructure.PdfExtraction;
-using Gclopes.FinVault.SyntheticPortfolio.Infrastructure.Xtb;
 using Gclopes.FinVault.SyntheticPortfolio.Services;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using CurrentAccountDbContext = Gclopes.FinVault.CurrentAccount.Data.ApplicationDbContext;
+using PensionPlansDbContext = Gclopes.FinVault.PensionPlans.Data.ApplicationDbContext;
 
 namespace Gclopes.FinVault.SyntheticPortfolio.Extensions;
 
@@ -45,6 +50,13 @@ public static class ServiceCollectionExtensions
             .Validate(
                 options => options.PdfExtractionTimeoutSeconds > 0,
                 "PdfExtractionTimeoutSeconds must be greater than zero.")
+            .Validate(
+                options => options.SeedEnabled,
+                "SyntheticPortfolio:SeedEnabled must be true to write demo data.")
+            .Validate(
+                options => !string.IsNullOrWhiteSpace(options.DemoUserId) &&
+                    options.DemoUserId.Length <= 450,
+                "SyntheticPortfolio:DemoUserId must contain between 1 and 450 characters.")
             .ValidateOnStart();
 
         return services;
@@ -54,27 +66,57 @@ public static class ServiceCollectionExtensions
     /// Registers infrastructure services.
     /// </summary>
     public static IServiceCollection AddSyntheticPortfolioInfrastructure(
-        this IServiceCollection services)
+        this IServiceCollection services,
+        IConfiguration configuration)
     {
-        services.AddHttpClient<IOllamaClient, OllamaClient>(
-            (serviceProvider, client) =>
-            {
-                var options = serviceProvider
-                    .GetRequiredService<
-                        Microsoft.Extensions.Options.IOptions<SyntheticPortfolioOptions>>()
-                    .Value;
+        var defaultConnection = configuration.GetConnectionString("DefaultConnection");
+        var currentAccountConnection = GetConnectionString(
+            configuration,
+            "CurrentAccount",
+            defaultConnection);
+        var pensionPlansConnection = GetConnectionString(
+            configuration,
+            "PensionPlans",
+            defaultConnection);
+        var investmentsConnection = GetConnectionString(
+            configuration,
+            "Investments",
+            defaultConnection);
 
-                client.BaseAddress = new Uri(
-                    $"{options.OllamaBaseUrl.TrimEnd('/')}/");
+        services.AddDbContext<CurrentAccountDbContext>(options =>
+            options.UseSqlServer(currentAccountConnection));
+        services.AddDbContext<PensionPlansDbContext>(options =>
+            options.UseSqlServer(pensionPlansConnection));
+        services.AddDbContext<FinVaultInvestmentsDb>(options =>
+            options.UseSqlServer(investmentsConnection));
 
-                client.Timeout = TimeSpan.FromMinutes(2);
-            });
-        
+        services.AddScoped<IXtbExcelImporter, XtbExcelImporter>();
+        services.AddScoped<Trading212StatementPersistence>();
         services.AddSingleton<IPdfExtractionService, PythonPdfExtractionService>();
         services.AddSingleton<IInputDocumentDiscoveryService, InputDocumentDiscoveryService>();
+        services.AddScoped<IDemoPortfolioSeedService, DemoPortfolioSeedService>();
         services.AddScoped<ISyntheticPortfolioOrchestrator, SyntheticPortfolioOrchestratorService>();
-        services.AddSingleton<IXtbExcelExtractionService, XtbExcelExtractionService>();
         services.AddHostedService<SyntheticPortfolioHostedService>();
         return services;
+    }
+
+    private static string GetConnectionString(
+        IConfiguration configuration,
+        string name,
+        string? defaultConnection)
+    {
+        var connectionString = configuration.GetConnectionString(name);
+        if (!string.IsNullOrWhiteSpace(connectionString))
+        {
+            return connectionString;
+        }
+
+        if (!string.IsNullOrWhiteSpace(defaultConnection))
+        {
+            return defaultConnection;
+        }
+
+        throw new InvalidOperationException(
+            $"ConnectionStrings:{name} or ConnectionStrings:DefaultConnection is required.");
     }
 }
