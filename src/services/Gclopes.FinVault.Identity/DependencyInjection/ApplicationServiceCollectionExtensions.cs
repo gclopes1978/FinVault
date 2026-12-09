@@ -21,8 +21,7 @@ public static class ApplicationServiceCollectionExtensions
     public static IServiceCollection AddFinVaultApplication(
         this IServiceCollection services)
     {
-        services.AddScoped<TokenService>();
-        services.AddScoped<ClientSecretHasherService>();
+        services.AddScoped<IClientSecretHasherService, ClientSecretHasherService>();
 
         services.AddValidatorsFromAssembly(typeof(Program).Assembly);
 
