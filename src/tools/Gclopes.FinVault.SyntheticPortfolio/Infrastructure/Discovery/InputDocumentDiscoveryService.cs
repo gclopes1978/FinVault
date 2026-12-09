@@ -15,75 +15,55 @@ public sealed class InputDocumentDiscoveryService(
     public Task<IReadOnlyList<InputDocument>> DiscoverAsync(
         CancellationToken cancellationToken = default)
     {
-        var inputDirectory = Path.GetFullPath(_options.InputDirectory);
+        cancellationToken.ThrowIfCancellationRequested();
 
-        if (!Directory.Exists(inputDirectory))
-        {
-            throw new DirectoryNotFoundException(
-                "The configured input directory does not exist.");
-        }
+        var inputDirectory = PathResolver.ResolveExistingDirectory(
+            _options.InputDirectory);
 
         var documents = new List<InputDocument>();
-        DiscoverDocuments(
-            inputDirectory,
-            "current-account",
-            PdfPattern,
-            InputDocumentType.CurrentAccount,
-            documents,
-            cancellationToken);
+        var categories = new Dictionary<string, (InputDocumentType Type, string Extension)>(
+            StringComparer.Ordinal)
+        {
+            ["currentaccount"] = (InputDocumentType.CurrentAccount, PdfPattern),
+            ["pensionfund"] = (InputDocumentType.PensionFund, PdfPattern),
+            ["fundoppr"] = (InputDocumentType.PensionFund, PdfPattern),
+            ["pensioninsurance"] = (InputDocumentType.PensionInsurance, PdfPattern),
+            ["seguroppr"] = (InputDocumentType.PensionInsurance, PdfPattern),
+            ["trading212"] = (InputDocumentType.Trading212, PdfPattern),
+            ["xtb"] = (InputDocumentType.Xtb, ExcelPattern)
+        };
 
-        DiscoverDocuments(
-            inputDirectory,
-            "pension-fund",
-            PdfPattern,
-            InputDocumentType.PensionFund,
-            documents,
-            cancellationToken);
+        foreach (var categoryDirectory in Directory.EnumerateDirectories(inputDirectory))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var categoryName = NormalizeCategory(Path.GetFileName(categoryDirectory));
+            if (!categories.TryGetValue(categoryName, out var category))
+            {
+                continue;
+            }
 
-        DiscoverDocuments(
-            inputDirectory,
-            "pension-insurance",
-            PdfPattern,
-            InputDocumentType.PensionInsurance,
-            documents,
-            cancellationToken);
-
-        DiscoverDocuments(
-            inputDirectory,
-            "trading212",
-            PdfPattern,
-            InputDocumentType.Trading212,
-            documents,
-            cancellationToken);
-
-        DiscoverDocuments(
-            inputDirectory,
-            "xtb",
-            ExcelPattern,
-            InputDocumentType.Xtb,
-            documents,
-            cancellationToken);
+            DiscoverDocuments(
+                categoryDirectory,
+                category.Extension,
+                category.Type,
+                documents,
+                cancellationToken);
+        }
 
         return Task.FromResult<IReadOnlyList<InputDocument>>(
-            documents.AsReadOnly());
+            documents
+                .OrderBy(document => document.FilePath, StringComparer.OrdinalIgnoreCase)
+                .ToList()
+                .AsReadOnly());
     }
 
     private static void DiscoverDocuments(
-    string inputDirectory,
-    string category,
-    string extension,
-    InputDocumentType documentType,
-    List<InputDocument> documents,
-    CancellationToken cancellationToken)
+        string categoryDirectory,
+        string extension,
+        InputDocumentType documentType,
+        List<InputDocument> documents,
+        CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-
-        var categoryDirectory = Path.GetFullPath(
-            Path.Combine(inputDirectory, category));
-
-        if (!Directory.Exists(categoryDirectory))
-            return;
-
         foreach (var filePath in Directory.EnumerateFiles(
                      categoryDirectory,
                      "*",
@@ -100,11 +80,15 @@ public sealed class InputDocumentDiscoveryService(
             }
 
             var absolutePath = Path.GetFullPath(filePath);
-
             documents.Add(new InputDocument(
                 absolutePath,
                 Path.GetFileName(absolutePath),
                 documentType));
         }
     }
+
+    private static string NormalizeCategory(string category) =>
+        new([.. category
+            .Where(char.IsLetterOrDigit)
+            .Select(char.ToLowerInvariant)]);
 }
