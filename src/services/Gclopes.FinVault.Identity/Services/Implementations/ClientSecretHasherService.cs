@@ -1,10 +1,11 @@
-﻿using Konscious.Security.Cryptography;
+﻿using Gclopes.FinVault.Identity.Services.Interfaces;
+using Konscious.Security.Cryptography;
 using System.Security.Cryptography;
 using System.Text;
 
 namespace Gclopes.FinVault.Identity.Services.Implementations;
 
-public sealed class ClientSecretHasherService
+public sealed class ClientSecretHasherService : IClientSecretHasherService
 {
     private const int SaltSize = 16;
     private const int HashSize = 32;
