@@ -1,7 +1,5 @@
 ﻿using Gclopes.FinVault.SyntheticPortfolio.Abstractions;
-using Gclopes.FinVault.SyntheticPortfolio.Infrastructure.Xtb;
 using Gclopes.FinVault.SyntheticPortfolio.Models;
-using Gclopes.FinVault.SyntheticPortfolio.Models.Xtb;
 using Microsoft.Extensions.Logging;
 
 namespace Gclopes.FinVault.SyntheticPortfolio.Services;
@@ -9,7 +7,7 @@ namespace Gclopes.FinVault.SyntheticPortfolio.Services;
 public sealed class SyntheticPortfolioOrchestratorService(
     IInputDocumentDiscoveryService documentDiscoveryService,
     IPdfExtractionService pdfExtractionService,
-    IXtbExcelExtractionService xtbExcelExtractionService,
+    IDemoPortfolioSeedService seedService,
     ILogger<SyntheticPortfolioOrchestratorService> logger)
     : ISyntheticPortfolioOrchestrator
 {
@@ -17,102 +15,58 @@ public sealed class SyntheticPortfolioOrchestratorService(
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (logger.IsEnabled(LogLevel.Information))
-        {
-            logger.LogInformation("SyntheticPortfolio orchestration started.");
-        }
-
         var documents = await documentDiscoveryService
             .DiscoverAsync(cancellationToken);
-
-        if (logger.IsEnabled(LogLevel.Information))
+        if(logger.IsEnabled(LogLevel.Information))
         {
             logger.LogInformation(
                 "Document discovery completed. Found {DocumentCount} documents.",
                 documents.Count);
         }
 
-        if (logger.IsEnabled(LogLevel.Information))
+        if (documents.Count == 0)
         {
-            documents
-                .GroupBy(document => document.DocumentType)
-                .Select(group => new
-                {
-                    DocumentType = group.Key,
-                    Count = group.Count()
-                })
-                .ToList()
-                .ForEach(documentCount =>
-                    logger.LogInformation(
-                        "Found {DocumentCount} documents of type {DocumentType}.",
-                        documentCount.Count,
-                        documentCount.DocumentType));
+            logger.LogWarning(
+                "No supported input documents were found; no demo records were seeded.");
         }
 
-        var pdfDocuments = documents.Where(
-            document => document.DocumentType != InputDocumentType.Xtb);
+        var processedPdfCount = 0;
+        var processedXtbCount = 0;
+        var handledRecordCount = 0;
 
-        var extractedDocumentCount = 0;
-
-        foreach (var document in pdfDocuments)
+        foreach (var document in documents)
         {
             cancellationToken.ThrowIfCancellationRequested();
+
+            if (document.DocumentType == InputDocumentType.Xtb)
+            {
+                handledRecordCount += await seedService.SeedXtbAsync(
+                    document,
+                    cancellationToken);
+                processedXtbCount++;
+                continue;
+            }
 
             var extractionResult = await pdfExtractionService.ExtractAsync(
                 document.FilePath,
                 cancellationToken);
-
             ValidateDocumentType(document.DocumentType, extractionResult.DocumentType);
 
-            // Não registar o conteúdo extraído: pode conter dados financeiros pessoais.
-            extractedDocumentCount++;
-        }
-
-        if (logger.IsEnabled(LogLevel.Information))
-        {
-            logger.LogInformation(
-                "PDF extraction completed. Processed {DocumentCount} documents.",
-                extractedDocumentCount);
-        }
-
-        var xtbDocuments = documents.Where(
-            document => document.DocumentType == InputDocumentType.Xtb);
-
-        var xtbSyntheticProfiles = new List<XtbSyntheticProfile>();
-
-        foreach (var document in xtbDocuments)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            var extractionResult = await xtbExcelExtractionService.ExtractAsync(
-                document.FilePath,
+            handledRecordCount += await seedService.SeedPdfAsync(
+                document,
+                extractionResult.JsonData,
                 cancellationToken);
-
-            var syntheticProfile = XtbSyntheticProfileMapper.Map(extractionResult);
-
-            xtbSyntheticProfiles.Add(syntheticProfile);
+            processedPdfCount++;
         }
-
-        var totalClosedPositions = xtbSyntheticProfiles.Sum(
-            profile => profile.TotalClosedPositions);
-
-        var totalOpenPositions = xtbSyntheticProfiles.Sum(
-            profile => profile.TotalOpenPositions);
-
-        var totalCashOperations = xtbSyntheticProfiles.Sum(
-            profile => profile.TotalCashOperations);
 
         if (logger.IsEnabled(LogLevel.Information))
         {
             logger.LogInformation(
-                "XTB extraction completed. Processed {DocumentCount} workbooks, " +
-                "with {ClosedPositionsCount} closed positions, " +
-                "{OpenPositionsCount} open positions and " +
-                "{CashOperationsCount} cash operations.",
-                xtbSyntheticProfiles.Count,
-                totalClosedPositions,
-                totalOpenPositions,
-                totalCashOperations);
+                "Synthetic seed completed. Processed {PdfCount} PDF documents and " +
+                "{XtbCount} XTB workbooks; {RecordCount} records were handled.",
+            processedPdfCount,
+            processedXtbCount,
+            handledRecordCount);
         }
     }
 
