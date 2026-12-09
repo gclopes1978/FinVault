@@ -30,7 +30,9 @@ public sealed class InputDocumentDiscoveryServiceTests : IDisposable
     [Theory]
     [InlineData("current-account", "account.pdf", InputDocumentType.CurrentAccount)]
     [InlineData("pension-fund", "fund.pdf", InputDocumentType.PensionFund)]
+    [InlineData("Fundo PPR", "fund.pdf", InputDocumentType.PensionFund)]
     [InlineData("pension-insurance", "insurance.pdf", InputDocumentType.PensionInsurance)]
+    [InlineData("Seguro PPR", "insurance.pdf", InputDocumentType.PensionInsurance)]
     [InlineData("trading212", "trading.pdf", InputDocumentType.Trading212)]
     [InlineData("xtb", "statement.xlsx", InputDocumentType.Xtb)]
     public async Task DiscoverAsync_ShouldDiscoverDocument_WhenFileExists(
