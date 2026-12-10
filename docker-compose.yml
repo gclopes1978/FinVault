@@ -292,6 +292,35 @@ services:
           - market-prices-service
     restart: on-failure
 
+  synthetic-portfolio-agent:
+    profiles: ["agent"]
+    build:
+      context: .
+      dockerfile: src/tools/Gclopes.FinVault.SyntheticPortfolio/Dockerfile
+    env_file: [.env]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      DOTNET_ENVIRONMENT: Development   # Program.cs refuses to run otherwise
+      SyntheticPortfolio__SeedEnabled: "true"
+      SyntheticPortfolio__DemoUserId: ${DEMO_USER_ID:?DEMO_USER_ID is required}
+      SyntheticPortfolio__UseAgent: "true"
+      SyntheticPortfolio__OllamaBaseUrl: http://host.docker.internal:11434
+      SyntheticPortfolio__OllamaModel: qwen3:8b
+      SyntheticPortfolio__InputDirectory: /data/input
+      SyntheticPortfolio__OutputDirectory: /data/output
+      SyntheticPortfolio__PythonExecutable: /app/venv/bin/python
+      SyntheticPortfolio__PdfParserScriptPath: /app/pdfparser/synthetic_parser.py
+      ConnectionStrings__CurrentAccount: "Server=${SQLSERVER_HOST},${SQLSERVER_PORT};Database=${DB_NAME_CURRENTACCOUNT};User Id=${DB_USER_CURRENTACCOUNT};Password=${DB_PASSWORD_CURRENTACCOUNT};TrustServerCertificate=True"
+      # same pattern for PensionPlans and Investments
+    volumes:
+      - ./data/input:/data/input:ro
+      - ./data/output:/data/output
+    depends_on:
+      finvault-sqlserver:
+        condition: service_healthy
+      database-migrator:
+        condition: service_completed_successfully
 volumes:
   rabbitmq_data:
   sqlserver_data:
