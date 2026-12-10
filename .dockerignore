@@ -1,19 +1,23 @@
-# === Frontend (O grande vilão do peso) ===
-node_modules/
-dist/
+# === Frontend ===
+**/node_modules/
+**/dist/
 
-# === Ficheiros de compilação local do .NET ===
+# === .NET local build output ===
 **/bin/
 **/obj/
 
-# === IDEs e Git ===
+# === IDEs and Git ===
 .vs/
 .vscode/
 .git/
 .gitignore
 
-# === Docker (para não criar loops) ===
+# === Docker (avoid loops) ===
 *.md
 docker-compose*.yml
 .env
 .env.*
+
+# === Privacy: real statements and local Python venvs must never enter an image ===
+data/
+**/.venv/
