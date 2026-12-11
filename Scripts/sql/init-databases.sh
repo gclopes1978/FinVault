@@ -45,11 +45,24 @@ ensure_login() {
 ensure_db_user() {
   # $1 = database, $2 = user/login, $3... = database roles
   local db="$1" user="$2"; shift 2
+
   run_sql "$db" "
     IF USER_ID(N'$user') IS NULL
       CREATE USER [$user] FOR LOGIN [$user];"
+
   for role in "$@"; do
-    run_sql "$db" "ALTER ROLE [$role] ADD MEMBER [$user];"
+    run_sql "$db" "
+      IF NOT EXISTS (
+        SELECT 1
+        FROM sys.database_role_members drm
+        INNER JOIN sys.database_principals r
+          ON r.principal_id = drm.role_principal_id
+        INNER JOIN sys.database_principals m
+          ON m.principal_id = drm.member_principal_id
+        WHERE r.name = N'$role'
+          AND m.name = N'$user'
+      )
+        ALTER ROLE [$role] ADD MEMBER [$user];"
   done
 }
 
