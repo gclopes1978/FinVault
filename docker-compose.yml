@@ -29,7 +29,7 @@ services:
     env_file:
       - .env
     volumes:
-      - ./scripts/sql/init-databases.sh:/init/init-databases.sh:ro
+      - ./Scripts/sql/init-databases.sh:/init/init-databases.sh:ro
     depends_on:
       finvault-sqlserver:
         condition: service_healthy
@@ -319,7 +319,7 @@ services:
     env_file:
       - .env
     volumes:
-      - ./scripts/sql/init-demo-user.sh:/init/init-demo-user.sh:ro
+      - ./Scripts/sql/init-demo-user.sh:/init/init-demo-user.sh:ro
       - demo_shared:/shared
     depends_on:
       finvault-sqlserver:
