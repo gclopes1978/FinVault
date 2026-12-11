@@ -17,9 +17,26 @@ services:
     depends_on:
       finvault-sqlserver:
         condition: service_healthy
+      sqlserver-init:
+        condition: service_completed_successfully
     networks:
       - finvault-network
-  
+
+  sqlserver-init:
+    container_name: finvault-sqlserver-init
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    entrypoint: ["/bin/bash", "/init/init-databases.sh"]
+    env_file:
+      - .env
+    volumes:
+      - ./scripts/sql/init-databases.sh:/init/init-databases.sh:ro
+    depends_on:
+      finvault-sqlserver:
+        condition: service_healthy
+    networks:
+      - finvault-network
+    restart: "no"
+
   document-ingestion:
     build:
       context: ./src/services/Gclopes.FinVault.DocumentIngestion
@@ -274,6 +291,7 @@ services:
       database-migrator:
         condition: service_completed_successfully
     restart: on-failure
+
   market-prices-service:
     build:
       context: .
@@ -291,6 +309,28 @@ services:
         aliases:
           - market-prices-service
     restart: on-failure
+
+  demo-user-init:
+    profiles: ["agent"]
+    container_name: finvault-demo-user-init
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    user: root   # the named volume is root-owned; the image default user could not write to it
+    entrypoint: ["/bin/bash", "/init/init-demo-user.sh"]
+    env_file:
+      - .env
+    volumes:
+      - ./scripts/sql/init-demo-user.sh:/init/init-demo-user.sh:ro
+      - demo_shared:/shared
+    depends_on:
+      finvault-sqlserver:
+        condition: service_healthy
+      database-migrator:
+        condition: service_completed_successfully
+      identity-service:
+        condition: service_started
+    networks:
+      - finvault-network
+    restart: "no"
 
   synthetic-portfolio-agent:
     profiles: ["agent"]
@@ -312,18 +352,26 @@ services:
       SyntheticPortfolio__PythonExecutable: /app/venv/bin/python
       SyntheticPortfolio__PdfParserScriptPath: /app/pdfparser/synthetic_parser.py
       ConnectionStrings__CurrentAccount: "Server=${SQLSERVER_HOST},${SQLSERVER_PORT};Database=${DB_NAME_CURRENTACCOUNT};User Id=${DB_USER_CURRENTACCOUNT};Password=${DB_PASSWORD_CURRENTACCOUNT};TrustServerCertificate=True"
-      # same pattern for PensionPlans and Investments
+      ConnectionStrings__PensionPlans: "Server=${SQLSERVER_HOST},${SQLSERVER_PORT};Database=${DB_NAME_PENSIONPLANS};User Id=${DB_USER_PENSIONPLANS};Password=${DB_PASSWORD_PENSIONPLANS};TrustServerCertificate=True"
+      ConnectionStrings__Investments: "Server=${SQLSERVER_HOST},${SQLSERVER_PORT};Database=${DB_NAME_INVESTMENTS};User Id=${DB_USER_INVESTMENTS};Password=${DB_PASSWORD_INVESTMENTS};TrustServerCertificate=True"
     volumes:
       - ./data/input:/data/input:ro
       - ./data/output:/data/output
+      - demo_shared:/shared:ro
+    networks:
+      - finvault-network
     depends_on:
       finvault-sqlserver:
         condition: service_healthy
       database-migrator:
         condition: service_completed_successfully
+      demo-user-init:
+        condition: service_completed_successfully
+
 volumes:
   rabbitmq_data:
   sqlserver_data:
+  demo_shared:
 
 networks:
   finvault-network:
