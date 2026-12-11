@@ -30,7 +30,7 @@ public class RegisterUserHandlerTests
         _userManagerMock.Setup(x => x.AddClaimAsync(It.IsAny<IdentityUser>(), It.IsAny<Claim>()))
                         .ReturnsAsync(IdentityResult.Success);
 
-        var command = new RegisterUserCommand("Ana Silva", "test@finvault.com", "P@ssword123!", "P@ssword123!");
+        var command = new RegisterUserCommand("Ana Silva", "test@finvault.com", "P@ssword123!45", "P@ssword123!45");
 
         // Act
         var result = await _handler.Handle(command, CancellationToken.None);
