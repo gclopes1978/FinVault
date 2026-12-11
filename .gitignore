@@ -55,5 +55,3 @@ src/frontend/.vscode/
 # Dados financeiros reais e resultados sintéticos locais
 /data/input/
 /data/output/
-
-*.sh text eol=lf
