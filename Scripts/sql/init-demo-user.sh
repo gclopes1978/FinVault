@@ -40,49 +40,83 @@ reject_unsafe DEMO_USER_PASSWORD "$DEMO_USER_PASSWORD"
 reject_unsafe DEMO_USER_FULLNAME "$DEMO_USER_FULLNAME"
 
 # Plain HTTP POST over bash /dev/tcp (no curl needed). Prints the HTTP status code.
-# Runs in a subshell (command substitution), so a failed connection only ends the subshell.
-register_status() {
-  local body len status_line
-  body=$(printf '{"fullName":"%s","email":"%s","password":"%s","confirmPassword":"%s"}' \
-    "$DEMO_USER_FULLNAME" "$DEMO_USER_EMAIL" "$DEMO_USER_PASSWORD" "$DEMO_USER_PASSWORD")
-  len=$(printf '%s' "$body" | wc -c)
+# Read the user Id from the Identity database.
+export SQLCMDPASSWORD="$DB_PASSWORD_MIGRATOR"
 
-  exec 3<>"/dev/tcp/${IDENTITY_HOST}/${IDENTITY_PORT}"
-  printf 'POST /api/v1/auth/register HTTP/1.1\r\nHost: %s\r\nContent-Type: application/json\r\nContent-Length: %s\r\nConnection: close\r\n\r\n%s' \
-    "$IDENTITY_HOST" "$len" "$body" >&3
-  IFS= read -r -t 10 status_line <&3 || true
-  echo "$status_line" | awk '{print $2}'
+find_user_id() {
+  "$SQLCMD" -S "${SQLSERVER_HOST},${SQLSERVER_PORT}" \
+    -U "$DB_USER_MIGRATOR" -C -b \
+    -d "$DB_NAME_IDENTITY" -h -1 -W \
+    -Q "SET NOCOUNT ON; SELECT Id FROM dbo.AspNetUsers WHERE NormalizedEmail = UPPER(N'${DEMO_USER_EMAIL}');" \
+    | tr -d '[:space:]'
 }
 
-# 1) Register (retry until the Identity API accepts connections)
-registered=false
-for attempt in $(seq 1 30); do
-  status=$(register_status 2>/dev/null || true)
-  case "$status" in
-    200) echo "Demo user registered."; registered=true; break ;;
-    400) echo "Registration returned 400 (user probably exists already); looking it up."; break ;;
-    *)   echo "Identity API not ready (status='${status:-none}'), attempt $attempt/30..."; sleep 2 ;;
-  esac
-done
+# 1) Check whether the demo user already exists.
+user_id=$(find_user_id)
 
-if [ "$registered" = false ] && [ "${status:-}" != "400" ]; then
-  echo "ERROR: Identity API never answered" >&2
-  exit 1
+if [[ "$user_id" =~ ^[0-9A-Fa-f-]{36}$ ]]; then
+  echo "Demo user already exists. Reusing its Id."
+else
+  echo "Demo user not found. Registering through Identity API..."
+
+  # Plain HTTP POST over bash /dev/tcp.
+  register_status() {
+    local body len status_line
+
+    body=$(printf '{"fullName":"%s","email":"%s","password":"%s","confirmPassword":"%s"}' \
+      "$DEMO_USER_FULLNAME" "$DEMO_USER_EMAIL" "$DEMO_USER_PASSWORD" "$DEMO_USER_PASSWORD")
+
+    len=$(printf '%s' "$body" | wc -c)
+
+    exec 3<>"/dev/tcp/${IDENTITY_HOST}/${IDENTITY_PORT}"
+
+    printf 'POST /api/v1/auth/register HTTP/1.1\r\nHost: %s\r\nContent-Type: application/json\r\nContent-Length: %s\r\nConnection: close\r\n\r\n%s' \
+      "$IDENTITY_HOST" "$len" "$body" >&3
+
+    IFS= read -r -t 10 status_line <&3 || true
+    echo "$status_line" | awk '{print $2}'
+  }
+
+  # 2) Register, retrying while Identity API is unavailable.
+  registered=false
+
+  for attempt in $(seq 1 30); do
+    status=$(register_status 2>/dev/null || true)
+
+    case "$status" in
+      200)
+        registered=true
+        echo "Demo user registered successfully."
+        break
+        ;;
+      400)
+        echo "ERROR: Identity API rejected the registration (HTTP 400)." >&2
+        exit 1
+        ;;
+      *)
+        echo "Identity API not ready (status='${status:-none}'), attempt $attempt/30..."
+        sleep 2
+        ;;
+    esac
+  done
+
+  if [ "$registered" = false ]; then
+    echo "ERROR: Identity API never accepted the registration." >&2
+    exit 1
+  fi
+
+  # 3) Read the newly created user Id.
+  user_id=$(find_user_id)
 fi
 
-# 2) Read the generated Id (the migrator login has read access to the Identity database)
-export SQLCMDPASSWORD="$DB_PASSWORD_MIGRATOR"
-user_id=$("$SQLCMD" -S "${SQLSERVER_HOST},${SQLSERVER_PORT}" -U "$DB_USER_MIGRATOR" -C -b \
-  -d "$DB_NAME_IDENTITY" -h -1 -W \
-  -Q "SET NOCOUNT ON; SELECT Id FROM dbo.AspNetUsers WHERE NormalizedEmail = UPPER(N'${DEMO_USER_EMAIL}');" \
-  | tr -d '[:space:]')
-
+# 4) Validate and publish the user Id.
 if ! [[ "$user_id" =~ ^[0-9A-Fa-f-]{36}$ ]]; then
-  echo "ERROR: demo user not found in Identity DB. If registration returned 400, check the password policy (min 12 chars, upper, lower, digit, symbol)." >&2
+  echo "ERROR: demo user Id not found or invalid in Identity database." >&2
   exit 1
 fi
 
 mkdir -p "$(dirname "$OUTPUT_FILE")"
 printf '%s' "$user_id" > "$OUTPUT_FILE"
 chmod 644 "$OUTPUT_FILE"
+
 echo "DEMO_USER_ID=$user_id written to $OUTPUT_FILE"
