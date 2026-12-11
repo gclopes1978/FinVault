@@ -45,7 +45,7 @@ export class RegisterComponent {
       {
         fullName: ['', [Validators.required, Validators.minLength(2)]],
         email: ['', [Validators.required, Validators.email]],
-        password: ['', [Validators.required, Validators.minLength(8)]],
+        password: ['', [Validators.required, Validators.minLength(12)]],
         confirmPassword: ['', [Validators.required]]
       },
       {
@@ -102,7 +102,7 @@ export class RegisterComponent {
     const hasUpper = /[A-Z]/.test(password);
     const hasNumber = /\d/.test(password);
     const hasSpecial = /[^A-Za-z0-9]/.test(password);
-    const score = Number(hasLower) + Number(hasUpper) + Number(hasNumber) + Number(hasSpecial) + Number(password.length >= 8);
+    const score = Number(hasLower) + Number(hasUpper) + Number(hasNumber) + Number(hasSpecial) + Number(password.length >= 12);
 
     if (score <= 2) {
       this.passwordStrength.set('weak');
