@@ -1,3 +1,5 @@
+using Gclopes.FinVault.SyntheticPortfolio.Models.Agent;
+
 namespace Gclopes.FinVault.SyntheticPortfolio.Abstractions;
 
 /// <summary>
@@ -11,5 +13,14 @@ public interface IOllamaClient
     Task<string> GenerateJsonAsync(
         string systemPrompt,
         string userPrompt,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Sends a conversation plus tool definitions and returns the assistant
+    /// reply, which may contain tool calls instead of text.
+    /// </summary>
+    Task<OllamaChatMessage> ChatAsync(
+        IReadOnlyList<OllamaChatMessage> messages,
+        IReadOnlyList<OllamaToolDefinition> tools,
         CancellationToken cancellationToken = default);
 }
