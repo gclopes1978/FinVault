@@ -18,7 +18,7 @@ public class RegisterUserCommandValidator : AbstractValidator<RegisterUserComman
 
         RuleFor(x => x.Password)
             .NotEmpty().WithMessage("Password is required.")
-            .MinimumLength(8).WithMessage("Password must be at least 8 characters long.")
+            .MinimumLength(12).WithMessage("Password must be at least 12 characters long.")
             .Matches("(?=.*[a-z])").WithMessage("Password must include at least one lowercase letter.")
             .Matches("(?=.*[A-Z])").WithMessage("Password must include at least one uppercase letter.")
             .Matches("(?=.*\\d)").WithMessage("Password must include at least one number.")
