@@ -57,7 +57,7 @@
             @if (registerForm.get('password')?.errors?.['required']) {
               Password is required.
             } @else if (registerForm.get('password')?.errors?.['minlength']) {
-              Password must be at least 8 characters.
+              Password must be at least 12 characters.
             }
           </span>
         }
