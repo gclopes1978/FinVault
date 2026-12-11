@@ -3,11 +3,39 @@ import { Component, signal } from '@angular/core';
 // Import the CommonModule to enable standard structural directives inside the template
 import { CommonModule } from '@angular/common';
 // Import the Reactive Forms building blocks used to validate the registration form
-import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormBuilder,
+  FormGroup,
+  ReactiveFormsModule,
+  ValidationErrors,
+  ValidatorFn,
+  Validators
+} from '@angular/forms';
 // Import the Router and RouterLink to navigate back to the login page after a successful registration
 import { Router, RouterLink } from '@angular/router';
 // Import the AuthService that performs the actual registration HTTP call
 import { AuthService } from '../../services/auth.service';
+
+const passwordLowercaseValidator: ValidatorFn = control =>
+  /[a-z]/.test(control.value ?? '')
+    ? null
+    : { passwordLowercase: true };
+
+const passwordUppercaseValidator: ValidatorFn = control =>
+  /[A-Z]/.test(control.value ?? '')
+    ? null
+    : { passwordUppercase: true };
+
+const passwordNumberValidator: ValidatorFn = control =>
+  /\d/.test(control.value ?? '')
+    ? null
+    : { passwordNumber: true };
+
+const passwordSpecialCharacterValidator: ValidatorFn = control =>
+  /[^A-Za-z0-9]/.test(control.value ?? '')
+    ? null
+    : { passwordSpecialCharacter: true };
 
 @Component({
   // Define the custom HTML selector tag used to render this page component
@@ -45,7 +73,16 @@ export class RegisterComponent {
       {
         fullName: ['', [Validators.required, Validators.minLength(2)]],
         email: ['', [Validators.required, Validators.email]],
-        password: ['', [Validators.required, Validators.minLength(12)]],
+        password: [ '',
+          [
+            Validators.required,
+            Validators.minLength(12),
+            passwordLowercaseValidator,
+            passwordUppercaseValidator,
+            passwordNumberValidator,
+            passwordSpecialCharacterValidator
+          ]
+        ],
         confirmPassword: ['', [Validators.required]]
       },
       {
@@ -98,27 +135,29 @@ export class RegisterComponent {
       return;
     }
 
-    const hasLower = /[a-z]/.test(password);
-    const hasUpper = /[A-Z]/.test(password);
-    const hasNumber = /\d/.test(password);
-    const hasSpecial = /[^A-Za-z0-9]/.test(password);
-    const score = Number(hasLower) + Number(hasUpper) + Number(hasNumber) + Number(hasSpecial) + Number(password.length >= 12);
+    const requirements = [
+      /[a-z]/.test(password),
+      /[A-Z]/.test(password),
+      /\d/.test(password),
+      /[^A-Za-z0-9]/.test(password),
+      password.length >= 12
+    ];
 
-    if (score <= 2) {
+    const score = requirements.filter(Boolean).length;
+
+    this.passwordStrengthLabel.set(`${score}/5 requirements met`);
+
+    if (score <= 1) {
       this.passwordStrength.set('weak');
-      this.passwordStrengthLabel.set('Weak password');
       this.passwordStrengthClass.set('meter-weak');
-    } else if (score <= 4) {
+    } else if (score <= 3) {
       this.passwordStrength.set('medium');
-      this.passwordStrengthLabel.set('Fair password');
       this.passwordStrengthClass.set('meter-medium');
-    } else if (score <= 5) {
+    } else if (score === 4) {
       this.passwordStrength.set('strong');
-      this.passwordStrengthLabel.set('Strong password');
       this.passwordStrengthClass.set('meter-strong');
     } else {
       this.passwordStrength.set('very-strong');
-      this.passwordStrengthLabel.set('Excellent password');
       this.passwordStrengthClass.set('meter-very-strong');
     }
   }
