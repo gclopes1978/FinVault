@@ -343,7 +343,6 @@ services:
     environment:
       DOTNET_ENVIRONMENT: Development   # Program.cs refuses to run otherwise
       SyntheticPortfolio__SeedEnabled: "true"
-      SyntheticPortfolio__DemoUserId: ${DEMO_USER_ID:?DEMO_USER_ID is required}
       SyntheticPortfolio__UseAgent: "true"
       SyntheticPortfolio__OllamaBaseUrl: http://host.docker.internal:11434
       SyntheticPortfolio__OllamaModel: qwen3:8b
