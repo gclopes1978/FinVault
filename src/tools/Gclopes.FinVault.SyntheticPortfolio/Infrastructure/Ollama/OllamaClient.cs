@@ -1,7 +1,9 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Gclopes.FinVault.SyntheticPortfolio.Abstractions;
 using Gclopes.FinVault.SyntheticPortfolio.Configuration;
+using Gclopes.FinVault.SyntheticPortfolio.Models.Agent;
 using Microsoft.Extensions.Options;
 
 namespace Gclopes.FinVault.SyntheticPortfolio.Infrastructure.Ollama;
@@ -13,6 +15,12 @@ public sealed class OllamaClient(
     HttpClient httpClient,
     IOptions<SyntheticPortfolioOptions> options) : IOllamaClient
 {
+    // No naming policy: property names (e.g. keep_alive) are sent as written.
+    private static readonly JsonSerializerOptions SerializerOptions = new()
+    {
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+    };
+
     private readonly SyntheticPortfolioOptions _options = options.Value;
 
     /// <inheritdoc />
@@ -66,5 +74,52 @@ public sealed class OllamaClient(
         }
 
         return result;
+    }
+
+    /// <inheritdoc />
+    public async Task<OllamaChatMessage> ChatAsync(
+        IReadOnlyList<OllamaChatMessage> messages,
+        IReadOnlyList<OllamaToolDefinition> tools,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(messages);
+        ArgumentNullException.ThrowIfNull(tools);
+
+        var request = new
+        {
+            model = _options.OllamaModel,
+            messages,
+            tools,
+            stream = false,
+            // Qwen3 would otherwise emit a long reasoning block before each answer.
+            think = false,
+            keep_alive = _options.OllamaKeepAlive,
+            options = new
+            {
+                num_ctx = _options.OllamaNumCtx,
+                temperature = _options.OllamaTemperature
+            }
+        };
+
+        using var response = await httpClient.PostAsJsonAsync(
+            "api/chat",
+            request,
+            SerializerOptions,
+            cancellationToken);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            var body = await response.Content.ReadAsStringAsync(cancellationToken);
+            throw new HttpRequestException(
+                $"Ollama returned {(int)response.StatusCode}: {body}",
+                inner: null,
+                response.StatusCode);
+        }
+
+        var chatResponse = await response.Content
+            .ReadFromJsonAsync<OllamaChatResponse>(SerializerOptions, cancellationToken);
+
+        return chatResponse?.Message
+            ?? throw new InvalidOperationException("Ollama returned an invalid response.");
     }
 }
