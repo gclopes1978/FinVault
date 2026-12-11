@@ -16,10 +16,9 @@
           autocomplete="name"
           placeholder="Ana Silva"
         />
+
         @if (registerForm.get('fullName')?.invalid && registerForm.get('fullName')?.touched) {
-          <span class="field-error">
-            Full name is required.
-          </span>
+          <span class="field-error">Full name is required.</span>
         }
       </div>
 
@@ -32,6 +31,7 @@
           autocomplete="email"
           placeholder="you@example.com"
         />
+
         @if (registerForm.get('email')?.invalid && registerForm.get('email')?.touched) {
           <span class="field-error">
             @if (registerForm.get('email')?.errors?.['required']) {
@@ -45,13 +45,16 @@
 
       <div class="form-field">
         <label for="password">Password</label>
+
         <input
           id="password"
           type="password"
           formControlName="password"
           autocomplete="new-password"
           placeholder="••••••••"
+          aria-describedby="password-requirements"
         />
+
         @if (registerForm.get('password')?.invalid && registerForm.get('password')?.touched) {
           <span class="field-error">
             @if (registerForm.get('password')?.errors?.['required']) {
@@ -61,14 +64,69 @@
             }
           </span>
         }
-        @if (passwordStrengthLabel()) {
+
+        @if (registerForm.get('password')?.value) {
           <div class="password-meter" aria-live="polite">
             <div class="meter-track">
               <div class="meter-fill" [class]="passwordStrengthClass()"></div>
             </div>
-            <span class="meter-label">{{ passwordStrengthLabel() }}</span>
+
+            <span class="meter-label">
+              {{ passwordStrengthLabel() }}
+            </span>
           </div>
         }
+
+        <div id="password-requirements" class="password-requirements">
+          <span class="requirements-title">Password requirements:</span>
+
+          <ul>
+            <li
+              [class.requirement-met]="
+                !!registerForm.get('password')?.value &&
+                registerForm.get('password')?.value?.length >= 12
+              "
+            >
+              At least 12 characters
+            </li>
+
+            <li
+              [class.requirement-met]="
+                !!registerForm.get('password')?.value &&
+                !registerForm.get('password')?.errors?.['passwordLowercase']
+              "
+            >
+              At least one lowercase letter
+            </li>
+
+            <li
+              [class.requirement-met]="
+                !!registerForm.get('password')?.value &&
+                !registerForm.get('password')?.errors?.['passwordUppercase']
+              "
+            >
+              At least one uppercase letter
+            </li>
+
+            <li
+              [class.requirement-met]="
+                !!registerForm.get('password')?.value &&
+                !registerForm.get('password')?.errors?.['passwordNumber']
+              "
+            >
+              At least one number
+            </li>
+
+            <li
+              [class.requirement-met]="
+                !!registerForm.get('password')?.value &&
+                !registerForm.get('password')?.errors?.['passwordSpecialCharacter']
+              "
+            >
+              At least one special character
+            </li>
+          </ul>
+        </div>
       </div>
 
       <div class="form-field">
@@ -80,14 +138,22 @@
           autocomplete="new-password"
           placeholder="••••••••"
         />
-        @if (registerForm.get('confirmPassword')?.invalid && registerForm.get('confirmPassword')?.touched) {
+
+        @if (
+          registerForm.get('confirmPassword')?.invalid &&
+          registerForm.get('confirmPassword')?.touched
+        ) {
           <span class="field-error">
             @if (registerForm.get('confirmPassword')?.errors?.['required']) {
               Confirm password is required.
             }
           </span>
         }
-        @if (registerForm.errors?.['passwordsMismatch'] && registerForm.get('confirmPassword')?.touched) {
+
+        @if (
+          registerForm.errors?.['passwordsMismatch'] &&
+          registerForm.get('confirmPassword')?.touched
+        ) {
           <span class="field-error">Passwords do not match.</span>
         }
       </div>
@@ -100,7 +166,9 @@
         {{ isSubmitting ? 'Creating account...' : 'Create account' }}
       </button>
 
-      <a class="secondary-link" routerLink="/login">Already have an account? Sign in</a>
+      <a class="secondary-link" routerLink="/login">
+        Already have an account? Sign in
+      </a>
     </form>
   </div>
 </div>
