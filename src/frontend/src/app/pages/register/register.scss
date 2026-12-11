@@ -108,3 +108,52 @@ input {
 .secondary-link {
   margin-top: 8px;
 }
+
+.password-requirements {
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.requirements-title {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.password-requirements ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.password-requirements li {
+  position: relative;
+  padding-left: 22px;
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+.password-requirements li::before {
+  content: '○';
+  position: absolute;
+  left: 0;
+  color: #94a3b8;
+  font-weight: 700;
+}
+
+.password-requirements li.requirement-met {
+  color: #059669;
+}
+
+.password-requirements li.requirement-met::before {
+  content: '✓';
+  color: #059669;
+}
