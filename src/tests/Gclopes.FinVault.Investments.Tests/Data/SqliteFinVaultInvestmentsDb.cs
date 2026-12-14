@@ -8,8 +8,8 @@ using System.Threading;
 namespace Gclopes.FinVault.Investments.Tests.Data;
 
 public class SqliteFinVaultInvestmentsDb(
-    DbContextOptions<FinVaultInvestmentsDb> options)
-    : FinVaultInvestmentsDb(options)
+    DbContextOptions<InvestmentsDbContext> options)
+    : InvestmentsDbContext(options)
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
