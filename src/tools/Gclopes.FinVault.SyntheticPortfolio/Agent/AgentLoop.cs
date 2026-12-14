@@ -61,9 +61,13 @@ public sealed class AgentLoop(
 
             if (reply.ToolCalls is not { Count: > 0 } toolCalls)
             {
-                logger.LogInformation(
-                    "Agent finished after {Iterations} iteration(s).",
-                    iteration);
+                if(logger.IsEnabled(LogLevel.Information))
+                {
+                    logger.LogInformation(
+                        "Agent finished after {Iterations} iteration(s). Final message: {Message}",
+                        iteration,
+                        reply.Content);
+                }
 
                 return new AgentRunResult(true, iteration, reply.Content);
             }
@@ -92,7 +96,13 @@ public sealed class AgentLoop(
             ? "{}"
             : arguments.GetRawText();
 
-        logger.LogInformation("Agent tool call: {Tool} {Arguments}", toolName, rawArguments);
+        if(logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation(
+                "Agent tool call: {Tool} {Arguments}",
+                toolName,
+                rawArguments);
+        }
 
         if (!toolRegistry.TryGet(toolName, out var tool))
         {
@@ -112,7 +122,11 @@ public sealed class AgentLoop(
         }
         catch (ToolExecutionException exception)
         {
-            logger.LogWarning("Tool {Tool} failed: {Message}", toolName, exception.Message);
+            logger.LogWarning(
+                exception,
+                "Tool {Tool} failed",
+                toolName);
+
             return $"ERROR: {exception.Message}";
         }
         catch (Exception exception)
@@ -123,7 +137,10 @@ public sealed class AgentLoop(
                    "continue with the other documents.";
         }
 
-        logger.LogInformation("Agent tool result: {Tool} {Result}", toolName, result);
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation("Agent tool result: {Tool} {Result}", toolName, result);
+        }
 
         return result.Length <= MaxToolResultChars
             ? result
