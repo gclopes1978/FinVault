@@ -4,17 +4,17 @@ using Microsoft.EntityFrameworkCore.Design;
 namespace Gclopes.FinVault.PensionPlans.Data;
 
 public sealed class ApplicationDbContextFactory
-    : IDesignTimeDbContextFactory<ApplicationDbContext>
+    : IDesignTimeDbContextFactory<PensionPlansDbContext>
 {
-    public ApplicationDbContext CreateDbContext(string[] args)
+    public PensionPlansDbContext CreateDbContext(string[] args)
     {
         var optionsBuilder =
-            new DbContextOptionsBuilder<ApplicationDbContext>();
+            new DbContextOptionsBuilder<PensionPlansDbContext>();
         
         var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__PensionPlans") ?? throw new InvalidOperationException("ConnectionStrings__PensionPlans environment variable is not configured.");
 
         optionsBuilder.UseSqlServer(connectionString);
 
-        return new ApplicationDbContext(optionsBuilder.Options);
+        return new PensionPlansDbContext(optionsBuilder.Options);
     }
 }
