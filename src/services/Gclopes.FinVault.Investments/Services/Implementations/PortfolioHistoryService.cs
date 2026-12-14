@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Gclopes.FinVault.Investments.Services.Implementations;
 
 public sealed class PortfolioHistoryService(
-    FinVaultInvestmentsDb dbContext) : IPortfolioHistoryService
+    InvestmentsDbContext dbContext) : IPortfolioHistoryService
 {
     public async Task<List<TransactionDto>> GetPortfolioHistoryAsync(
         string userId,
