@@ -22,12 +22,11 @@ public sealed class AgentToolRegistry
         _tools.TryGetValue(name, out tool);
 
     public IReadOnlyList<OllamaToolDefinition> GetDefinitions() =>
-        _tools.Values
+        [.. _tools.Values
             .Select(tool => new OllamaToolDefinition(
                 "function",
                 new OllamaFunctionDefinition(
                     tool.Name,
                     tool.Description,
-                    tool.ParametersSchema)))
-            .ToList();
+                    tool.ParametersSchema)))];
 }
