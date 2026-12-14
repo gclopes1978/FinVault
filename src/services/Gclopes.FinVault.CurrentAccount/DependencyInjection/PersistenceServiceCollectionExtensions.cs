@@ -25,7 +25,7 @@ public static class PersistenceServiceCollectionExtensions
 
         services.AddScoped<AuditLoggingInterceptor>();
 
-        services.AddDbContext<ApplicationDbContext>((serviceProvider, options) =>
+        services.AddDbContext<CurrentAccountDbContext>((serviceProvider, options) =>
         {
             options.UseSqlServer(connectionString);
 
