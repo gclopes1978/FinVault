@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Gclopes.FinVault.DocumentIngestion.Migrations
 {
-    [DbContext(typeof(ApplicationDbContext))]
+    [DbContext(typeof(DocumentIngestionDbContext))]
     [Migration("20261130154654_AddUserOwnership")]
     partial class AddUserOwnership
     {
