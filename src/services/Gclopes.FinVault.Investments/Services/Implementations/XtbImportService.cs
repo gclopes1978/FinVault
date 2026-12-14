@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Gclopes.FinVault.Investments.Services.Implementations;
 
 public sealed class XtbImportService(
-    FinVaultInvestmentsDb dbContext,
+    InvestmentsDbContext dbContext,
     IXtbExcelImporter xtbExcelImporter,
     ILogger<XtbImportService> logger) : IXtbImportService
 {
