@@ -8,7 +8,7 @@ namespace Gclopes.FinVault.Identity.Tests.IntegrationTests.Helpers
 {
     public class DatabaseHelper
     {
-        public static async Task ClearTablesAsync(ApplicationDbContext context)
+        public static async Task ClearTablesAsync(IdentityDbContext context)
         {
             // Usar uma transação força o EF a manter a ligação aberta 
             // e isola a operação de limpeza.
