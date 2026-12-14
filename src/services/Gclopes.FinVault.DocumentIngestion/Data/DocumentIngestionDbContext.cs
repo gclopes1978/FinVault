@@ -6,7 +6,7 @@ namespace Gclopes.FinVault.DocumentIngestion.Data;
 // Application database context for the DocumentIngestion service. Currently only tracks
 // UploadedDocument rows (the import history shown in the PDF Upload Centre); the raw PDF bytes
 // themselves still live on disk under StorageSettings:Path, not in the database.
-public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : DbContext(options)
+public class DocumentIngestionDbContext(DbContextOptions<DocumentIngestionDbContext> options) : DbContext(options)
 {
     public DbSet<UploadedDocument> UploadedDocuments => Set<UploadedDocument>();
 
