@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Gclopes.FinVault.PensionPlans.data.Migrations
 {
-    [DbContext(typeof(ApplicationDbContext))]
+    [DbContext(typeof(PensionPlansDbContext))]
     [Migration("20260708134630_AddPensionFundAndInsuranceMovements")]
     partial class AddPensionFundAndInsuranceMovements
     {
