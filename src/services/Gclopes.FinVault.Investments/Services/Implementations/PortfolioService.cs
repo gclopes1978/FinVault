@@ -8,7 +8,7 @@ using System.Globalization;
 namespace Gclopes.FinVault.Investments.Services.Implementations;
 
 public sealed class PortfolioService(
-    FinVaultInvestmentsDb dbContext) : IPortfolioService
+    InvestmentsDbContext dbContext) : IPortfolioService
 {
     public async Task<List<PortfolioDto>> GetPortfolioAsync(
         string userId,
