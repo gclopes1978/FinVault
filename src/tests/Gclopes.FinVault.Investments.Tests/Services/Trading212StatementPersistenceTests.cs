@@ -15,9 +15,9 @@ public class Trading212StatementPersistenceTests
     private const string UserId = "user-001";
     private const string SourceDocumentId = "document-001";
 
-    private static async Task<FinVaultInvestmentsDb> CreateDbContextAsync()
+    private static async Task<InvestmentsDbContext> CreateDbContextAsync()
     {
-        var options = new DbContextOptionsBuilder<FinVaultInvestmentsDb>()
+        var options = new DbContextOptionsBuilder<InvestmentsDbContext>()
             .UseSqlite("Data Source=:memory:")
             .Options;
 
@@ -33,7 +33,7 @@ public class Trading212StatementPersistenceTests
     }
 
     private static Trading212ImportService CreateService(
-        FinVaultInvestmentsDb dbContext)
+        InvestmentsDbContext dbContext)
     {
         var persistence = new Trading212StatementPersistence(dbContext);
         var logger = Mock.Of<ILogger<Trading212ImportService>>();
