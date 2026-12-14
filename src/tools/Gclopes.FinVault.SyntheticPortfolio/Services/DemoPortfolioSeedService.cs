@@ -12,15 +12,15 @@ using Gclopes.FinVault.SyntheticPortfolio.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using CurrentAccountDbContext = Gclopes.FinVault.CurrentAccount.Data.ApplicationDbContext;
-using PensionPlansDbContext = Gclopes.FinVault.PensionPlans.Data.ApplicationDbContext;
+using CurrentAccountDbContext = Gclopes.FinVault.CurrentAccount.Data.CurrentAccountDbContext;
+using PensionPlansDbContext = Gclopes.FinVault.PensionPlans.Data.PensionPlansDbContext;
 
 namespace Gclopes.FinVault.SyntheticPortfolio.Services;
 
 public sealed class DemoPortfolioSeedService(
     CurrentAccountDbContext currentAccountDb,
     PensionPlansDbContext pensionPlansDb,
-    FinVaultInvestmentsDb investmentsDb,
+    InvestmentsDbContext investmentsDb,
     IXtbExcelImporter xtbExcelImporter,
     Trading212StatementPersistence trading212Persistence,
     IOptions<SyntheticPortfolioOptions> options,
