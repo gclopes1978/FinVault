@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Gclopes.FinVault.PensionPlans.Services.Implementations
 {
-    public class PensionFundService(ApplicationDbContext context, ILogger<PensionFundService> logger) : IPensionFundService
+    public class PensionFundService(PensionPlansDbContext context, ILogger<PensionFundService> logger) : IPensionFundService
     {
         public async Task<IEnumerable<PensionFundMovementResponse>> GetAllMovementsAsync(string userId)
         {
