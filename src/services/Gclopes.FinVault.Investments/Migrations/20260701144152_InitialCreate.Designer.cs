@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Gclopes.FinVault.Investments.Migrations
 {
-    [DbContext(typeof(FinVaultInvestmentsDb))]
+    [DbContext(typeof(InvestmentsDbContext))]
     [Migration("20260701144152_InitialCreate")]
     partial class InitialCreate
     {
