@@ -24,7 +24,7 @@ public sealed class AgentRunContext
     public int HandledRecordCount { get; private set; }
 
     public IReadOnlyList<string> PendingDocumentIds =>
-        _ids.Where(id => !_seeded.Contains(id)).ToList();
+        [.. _ids.Where(id => !_seeded.Contains(id))];
 
     /// <summary>
     /// Registers discovered documents. Already known files keep their id.
@@ -52,10 +52,10 @@ public sealed class AgentRunContext
     }
 
     public IReadOnlyList<AgentDocumentStatus> GetStatuses() =>
-        _ids.Select(id => new AgentDocumentStatus(
+        [.. _ids.Select(id => new AgentDocumentStatus(
             id,
             _documents[id].DocumentType.ToString(),
-            GetStatus(id))).ToList();
+            GetStatus(id)))];
 
     public InputDocument GetDocument(string id) =>
         _documents.TryGetValue(id, out var document)
@@ -79,8 +79,14 @@ public sealed class AgentRunContext
         }
     }
 
-    private string GetStatus(string id) =>
-        _seeded.Contains(id) ? "seeded"
-        : _extractions.ContainsKey(id) ? "extracted"
-        : "pending";
+    private string GetStatus(string id)
+    {
+        if (_seeded.Contains(id))
+            return "seeded";
+
+        if (_extractions.ContainsKey(id))
+            return "extracted";
+
+        return "pending";
+    }
 }
