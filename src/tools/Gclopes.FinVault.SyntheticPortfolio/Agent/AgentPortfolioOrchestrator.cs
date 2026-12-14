@@ -47,15 +47,18 @@ public sealed class AgentPortfolioOrchestrator(
                 SystemPrompt,
                 UserPrompt,
                 timeoutSource.Token);
-
-            logger.LogInformation(
-                "Agent run ended. Completed: {Completed}; iterations: {Iterations}.",
-                result.Completed,
-                result.Iterations);
+            if(logger.IsEnabled(LogLevel.Information))
+            {
+                logger.LogInformation(
+                    "Agent run ended. Completed: {Completed}; iterations: {Iterations}. Final message: {Message}",
+                    result.Completed,
+                    result.Iterations,
+                    result.FinalMessage);
+            }
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
         {
-            logger.LogWarning("Agent run timed out.");
+            logger.LogWarning(exception, "Agent run timed out.");
         }
         catch (Exception exception) when (
             exception is HttpRequestException or JsonException or InvalidOperationException)
@@ -68,10 +71,13 @@ public sealed class AgentPortfolioOrchestrator(
 
         if (runContext.DocumentCount > 0 && pendingCount == 0)
         {
-            logger.LogInformation(
-                "Agent seeded all {Count} documents ({Records} records).",
-                runContext.DocumentCount,
-                runContext.HandledRecordCount);
+            if(logger.IsEnabled(LogLevel.Information))
+            {
+                logger.LogInformation(
+                    "Agent seeded all {Count} documents ({Records} records).",
+                    runContext.DocumentCount,
+                    runContext.HandledRecordCount);
+            }
 
             return;
         }
