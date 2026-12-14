@@ -28,7 +28,7 @@ namespace Gclopes.FinVault.Identity.Services.Implementations
         private int Read(string key) =>
             _cache.TryGetValue(key, out Counter? c) ? Volatile.Read(ref c!.Value) : 0;
 
-        private readonly object _gate = new();
+        private readonly Lock _gate = new();
 
         private void Increment(string key, TimeSpan window)
         {
