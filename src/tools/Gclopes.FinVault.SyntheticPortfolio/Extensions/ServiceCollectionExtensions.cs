@@ -15,8 +15,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using CurrentAccountDbContext = Gclopes.FinVault.CurrentAccount.Data.ApplicationDbContext;
-using PensionPlansDbContext = Gclopes.FinVault.PensionPlans.Data.ApplicationDbContext;
+using CurrentAccountDbContext = Gclopes.FinVault.CurrentAccount.Data.CurrentAccountDbContext;
+using PensionPlansDbContext = Gclopes.FinVault.PensionPlans.Data.PensionPlansDbContext;
 
 namespace Gclopes.FinVault.SyntheticPortfolio.Extensions;
 
@@ -103,7 +103,7 @@ public static class ServiceCollectionExtensions
             options.UseSqlServer(currentAccountConnection));
         services.AddDbContext<PensionPlansDbContext>(options =>
             options.UseSqlServer(pensionPlansConnection));
-        services.AddDbContext<FinVaultInvestmentsDb>(options =>
+        services.AddDbContext<InvestmentsDbContext>(options =>
             options.UseSqlServer(investmentsConnection));
 
         services.AddScoped<IXtbExcelImporter, XtbExcelImporter>();
