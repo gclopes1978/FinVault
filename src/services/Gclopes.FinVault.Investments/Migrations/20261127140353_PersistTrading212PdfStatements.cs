@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Gclopes.FinVault.Investments.Migrations;
 
-[DbContext(typeof(FinVaultInvestmentsDb))]
+[DbContext(typeof(InvestmentsDbContext))]
 [Migration("20261127140353_PersistTrading212PdfStatements")]
 public partial class PersistTrading212PdfStatements : Migration
 {

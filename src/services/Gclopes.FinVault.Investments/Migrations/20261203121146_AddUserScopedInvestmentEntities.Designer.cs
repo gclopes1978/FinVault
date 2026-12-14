@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Gclopes.FinVault.Investments.Migrations
 {
-    [DbContext(typeof(FinVaultInvestmentsDb))]
+    [DbContext(typeof(InvestmentsDbContext))]
     [Migration("20261203121146_AddUserScopedInvestmentEntities")]
     partial class AddUserScopedInvestmentEntities
     {

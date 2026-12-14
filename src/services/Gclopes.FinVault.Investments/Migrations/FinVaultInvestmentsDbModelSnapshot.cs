@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Gclopes.FinVault.Investments.Migrations
 {
-    [DbContext(typeof(FinVaultInvestmentsDb))]
+    [DbContext(typeof(InvestmentsDbContext))]
     partial class FinVaultInvestmentsDbModelSnapshot : ModelSnapshot
     {
         protected override void BuildModel(ModelBuilder modelBuilder)
