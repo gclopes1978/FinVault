@@ -1,6 +1,14 @@
-﻿using Gclopes.FinVault.DatabaseMigrator.Interfaces;
+﻿using Gclopes.FinVault.CurrentAccount.Data;
+using Gclopes.FinVault.DatabaseMigrator.Interfaces;
 using Gclopes.FinVault.DatabaseMigrator.Migrations;
 using Gclopes.FinVault.DatabaseMigrator.Services;
+using Gclopes.FinVault.DocumentIngestion.Data;
+using Gclopes.FinVault.Identity.Data;
+using Gclopes.FinVault.Investments.Data;
+using Gclopes.FinVault.PensionPlans.Data;
+using Gclopes.FinVault.SavingsCertificates.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Gclopes.FinVault.DatabaseMigrator.Extensions;
@@ -13,17 +21,44 @@ public static class ServiceCollectionExtensions
     /// <summary>
     /// Registers FinVault database migration services.
     /// </summary>
-    /// <param name="services">The service collection.</param>
-    /// <returns>The service collection.</returns>
     public static IServiceCollection AddFinVaultDatabaseMigrator(
         this IServiceCollection services)
     {
-        services.AddTransient<IDatabaseMigration, IdentityDatabaseMigration>();
-        services.AddTransient<IDatabaseMigration, CurrentAccountDatabaseMigration>();
-        services.AddTransient<IDatabaseMigration, InvestmentsDatabaseMigration>();
-        services.AddTransient<IDatabaseMigration, PensionPlansDatabaseMigration>();
-        services.AddTransient<IDatabaseMigration, SavingsCertificatesDatabaseMigration>();
-        services.AddTransient<IDatabaseMigration, DocumentIngestionDatabaseMigration>();
+        services.AddTransient<IDatabaseMigration>(sp =>
+            new DatabaseMigration<CurrentAccountDbContext>(
+                sp.GetRequiredService<IConfiguration>(),
+                "CurrentAccount"));
+
+        services.AddTransient<IDatabaseMigration>(sp =>
+            new DatabaseMigration<DocumentIngestionDbContext>(
+                sp.GetRequiredService<IConfiguration>(),
+                "DocumentIngestion"));
+
+        services.AddTransient<IDatabaseMigration>(sp =>
+            new DatabaseMigration<IdentityDbContext>(
+                sp.GetRequiredService<IConfiguration>(),
+                "Identity",
+                (options, connectionString) =>
+                    options.UseSqlServer(
+                        connectionString,
+                        sql => sql.MigrationsAssembly(
+                            typeof(IdentityDbContext)
+                                .Assembly.FullName))));
+
+        services.AddTransient<IDatabaseMigration>(sp =>
+            new DatabaseMigration<InvestmentsDbContext>(
+                sp.GetRequiredService<IConfiguration>(),
+                "Investments"));
+
+        services.AddTransient<IDatabaseMigration>(sp =>
+            new DatabaseMigration<PensionPlansDbContext>(
+                sp.GetRequiredService<IConfiguration>(),
+                "PensionPlans"));
+
+        services.AddTransient<IDatabaseMigration>(sp =>
+            new DatabaseMigration<SavingsBondDbContext>(
+                sp.GetRequiredService<IConfiguration>(),
+                "SavingsCertificates"));
 
         services.AddTransient<DatabaseMigrationRunner>();
 
