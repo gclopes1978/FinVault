@@ -4,9 +4,9 @@ using Microsoft.EntityFrameworkCore.Design;
 namespace Gclopes.FinVault.CurrentAccount.Data;
 
 public sealed class ApplicationDbContextFactory
-    : IDesignTimeDbContextFactory<ApplicationDbContext>
+    : IDesignTimeDbContextFactory<CurrentAccountDbContext>
 {
-    public ApplicationDbContext CreateDbContext(string[] args)
+    public CurrentAccountDbContext CreateDbContext(string[] args)
     {
         var configuration = new ConfigurationBuilder()
             .SetBasePath(Directory.GetCurrentDirectory())
@@ -24,10 +24,10 @@ public sealed class ApplicationDbContextFactory
                 "ConnectionStrings:DefaultConnection was not found.");
         }
 
-        var optionsBuilder = new DbContextOptionsBuilder<ApplicationDbContext>();
+        var optionsBuilder = new DbContextOptionsBuilder<CurrentAccountDbContext>();
 
         optionsBuilder.UseSqlServer(connectionString);
 
-        return new ApplicationDbContext(optionsBuilder.Options);
+        return new CurrentAccountDbContext(optionsBuilder.Options);
     }
 }
