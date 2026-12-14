@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Gclopes.FinVault.Investments.Services.Implementations.Trading212;
 
 public sealed class Trading212StatementPersistence(
-    FinVaultInvestmentsDb dbContext)
+    InvestmentsDbContext dbContext)
 {
     public async Task SaveAsync(
         string userId,
