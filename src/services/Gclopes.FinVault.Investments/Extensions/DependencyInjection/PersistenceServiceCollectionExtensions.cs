@@ -20,7 +20,7 @@ public static class PersistenceServiceCollectionExtensions
             ?? throw new InvalidOperationException(
                 "ConnectionStrings:DefaultConnection is missing.");
 
-        services.AddDbContext<FinVaultInvestmentsDb>(options =>
+        services.AddDbContext<InvestmentsDbContext>(options =>
         {
             options.UseSqlServer(connectionString, sqlOptions =>
             {
