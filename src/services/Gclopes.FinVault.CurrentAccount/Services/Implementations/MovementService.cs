@@ -9,7 +9,7 @@ using System.Globalization;
 
 namespace Gclopes.FinVault.CurrentAccount.Services.Implementations;
 
-public class MovementService(ApplicationDbContext context, IMemoryCache cache) : IMovementService
+public class MovementService(CurrentAccountDbContext context, IMemoryCache cache) : IMovementService
 {
     // The list of years only changes when a new bank statement is imported, so it is served
     // from memory instead of re-querying the Movements table on every dropdown load.
