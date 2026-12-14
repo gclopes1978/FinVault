@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Gclopes.FinVault.CurrentAccount.Data.Migrations
 {
-    [DbContext(typeof(ApplicationDbContext))]
+    [DbContext(typeof(CurrentAccountDbContext))]
     [Migration("20260724210000_RebaselineSchemaWithMovementIndexes")]
     partial class RebaselineSchemaWithMovementIndexes
     {
