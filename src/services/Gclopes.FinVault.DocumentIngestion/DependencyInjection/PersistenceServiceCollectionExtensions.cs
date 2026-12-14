@@ -21,7 +21,7 @@ public static class PersistenceServiceCollectionExtensions
             ?? throw new InvalidOperationException(
                 "ConnectionStrings:DefaultConnection is missing.");
 
-        services.AddDbContext<ApplicationDbContext>(options =>
+        services.AddDbContext<DocumentIngestionDbContext>(options =>
         {
             options.UseSqlServer(connectionString);
 
