@@ -11,11 +11,11 @@ public class PositionConfigurationTests
     public void Position_ShouldHaveUniqueIndexIncludingAssetClass()
     {
         // Arrange
-        var options = new DbContextOptionsBuilder<FinVaultInvestmentsDb>()
+        var options = new DbContextOptionsBuilder<InvestmentsDbContext>()
             .UseSqlServer("Server=(localdb)\\MSSQLLocalDB;Database=FinVaultTests")
             .Options;
 
-        using var context = new FinVaultInvestmentsDb(options);
+        using var context = new InvestmentsDbContext(options);
 
         // Act
         var entityType = context.Model.FindEntityType(typeof(Position));
