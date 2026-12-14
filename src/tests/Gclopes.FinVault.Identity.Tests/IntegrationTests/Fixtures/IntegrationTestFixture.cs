@@ -18,7 +18,7 @@ public class IntegrationTestFixture : WebApplicationFactory<Program>
         {
             // Remove TUDO o que for DbContextOptions, incluindo as factory registrations
             var descriptorsToRemove = services.Where(d =>
-                d.ServiceType == typeof(DbContextOptions<ApplicationDbContext>) ||
+                d.ServiceType == typeof(DbContextOptions<IdentityDbContext>) ||
                 d.ServiceType == typeof(DbContextOptions) ||
                 d.ServiceType.Name.Contains("DbContextOptions")).ToList();
 
@@ -31,14 +31,14 @@ public class IntegrationTestFixture : WebApplicationFactory<Program>
             var connection = new SqliteConnection("DataSource=:memory:");
             connection.Open();
 
-            services.AddDbContext<ApplicationDbContext>(options =>
+            services.AddDbContext<IdentityDbContext>(options =>
             {
                 options.UseSqlite(connection);
             }, ServiceLifetime.Singleton); // Singleton ajuda a manter a conexão aberta
 
             var sp = services.BuildServiceProvider();
             using var scope = sp.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var db = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
             db.Database.EnsureCreated();
         });
     }
