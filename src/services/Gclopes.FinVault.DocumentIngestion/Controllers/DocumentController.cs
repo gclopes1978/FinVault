@@ -17,7 +17,7 @@ namespace Gclopes.FinVault.DocumentIngestion.Controllers;
 public class DocumentController(
     IPublishEndpoint publishEndpoint,
     IPdfProcessingQueuePublisher pdfProcessingQueuePublisher,
-    ApplicationDbContext dbContext,
+    DocumentIngestionDbContext dbContext,
     IHubContext<DocumentProcessingHub> hubContext,
     ILogger<DocumentController> logger,
     IConfiguration configuration) : ControllerBase
