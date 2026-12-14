@@ -19,7 +19,7 @@ public class AuthControllerTests(IntegrationTestFixture factory) : IClassFixture
         using var scope = factory.Services.CreateScope();
 
         var context = scope.ServiceProvider
-            .GetRequiredService<ApplicationDbContext>();
+            .GetRequiredService<IdentityDbContext>();
 
         await DatabaseHelper.ClearTablesAsync(context);
     }
