@@ -26,7 +26,7 @@ public static class PersistenceServiceCollectionExtensions
                 "ConnectionStrings:DefaultConnection was not found.");
         }
 
-        services.AddDbContext<ApplicationDbContext>(options =>
+        services.AddDbContext<IdentityDbContext>(options =>
             options.UseSqlServer(connectionString));
 
         return services;

@@ -34,7 +34,7 @@ public static class IdentityServiceCollectionExtensions
             // User settings
             options.User.RequireUniqueEmail = true;
         })
-        .AddEntityFrameworkStores<Data.ApplicationDbContext>()
+        .AddEntityFrameworkStores<Data.IdentityDbContext>()
         .AddDefaultTokenProviders();
 
         services.AddScoped<IPasswordHasher<IdentityUser>, Argon2PasswordHasherService>();
