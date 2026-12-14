@@ -8,7 +8,7 @@ namespace Gclopes.FinVault.PensionPlans.Services.Implementations;
 
 // Primary constructor injects the EF Core DbContext (same pattern used by
 // Gclopes.FinVault.CurrentAccount.Services.Implementations.MovementService).
-public class PensionInsuranceService(ApplicationDbContext context) : IPensionInsuranceService
+public class PensionInsuranceService(PensionPlansDbContext context) : IPensionInsuranceService
 {
     public async Task<ImportPensionInsuranceMovementsResponse> ImportMovementsAsync(string userId, IEnumerable<PensionInsuranceMovementDto> movements)
     {
