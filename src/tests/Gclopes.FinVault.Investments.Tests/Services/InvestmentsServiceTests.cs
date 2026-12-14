@@ -11,9 +11,9 @@ public class InvestmentsServiceTests
 {
     private const string UserId = "user-001";
 
-    private static async Task<FinVaultInvestmentsDb> CreateDbContextAsync()
+    private static async Task<InvestmentsDbContext> CreateDbContextAsync()
     {
-        var options = new DbContextOptionsBuilder<FinVaultInvestmentsDb>()
+        var options = new DbContextOptionsBuilder<InvestmentsDbContext>()
             .UseSqlite("Data Source=:memory:")
             .Options;
 
