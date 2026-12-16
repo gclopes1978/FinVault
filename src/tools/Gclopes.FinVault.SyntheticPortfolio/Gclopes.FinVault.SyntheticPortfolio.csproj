@@ -17,5 +17,14 @@
     <ProjectReference Include="..\..\services\Gclopes.FinVault.Investments\Gclopes.FinVault.Investments.csproj" />
     <ProjectReference Include="..\..\services\Gclopes.FinVault.PensionPlans\Gclopes.FinVault.PensionPlans.csproj" />
   </ItemGroup>
-
+  <Target Name="ExcludeReferencedAppSettingsFromPublish"
+          BeforeTargets="_HandleFileConflictsForPublish">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
+        Condition="
+        ('%(ResolvedFileToPublish.Filename)' == 'appsettings'
+         Or '%(ResolvedFileToPublish.Filename)' == 'appsettings.Development')
+        And '%(ResolvedFileToPublish.Extension)' == '.json'" />
+    </ItemGroup>
+  </Target>
 </Project>
