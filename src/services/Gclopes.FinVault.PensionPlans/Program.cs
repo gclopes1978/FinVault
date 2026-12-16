@@ -19,6 +19,7 @@ public static class Program
             .AddPensionPlansCors(builder.Configuration)
             .AddPensionPlansAuthentication(builder.Configuration)
             .AddPensionPlansPersistence(builder.Configuration)
+            .AddProblemDetails()
             .AddPensionPlansApplication();
 
         var app = builder.Build();
