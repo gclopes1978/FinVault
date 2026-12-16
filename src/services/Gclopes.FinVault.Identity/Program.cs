@@ -16,6 +16,8 @@ public partial class Program
         var builder = WebApplication.CreateBuilder(args);
 
         builder.Services
+            .AddEndpointsApiExplorer()
+            .AddSwaggerGen()
             .AddFinVaultPersistence(builder.Configuration)
             .AddFinVaultIdentity()
             .AddFinVaultAuthentication(builder.Configuration)
