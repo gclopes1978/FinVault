@@ -361,7 +361,7 @@ services:
       SyntheticPortfolio__SeedEnabled: "true"
       SyntheticPortfolio__UseAgent: "true"
       SyntheticPortfolio__OllamaBaseUrl: http://host.docker.internal:11434
-      SyntheticPortfolio__OllamaModel: qwen3:8b
+      SyntheticPortfolio__OllamaModel: qwen3:4b
       SyntheticPortfolio__InputDirectory: /data/input
       SyntheticPortfolio__OutputDirectory: /data/output
       SyntheticPortfolio__PythonExecutable: /app/venv/bin/python
