@@ -4,27 +4,15 @@ import sys
 
 import pdfplumber
 
+from classifier import DocumentClassifier
 from parsers.bank_statement import BankStatementParser
 from parsers.pension_insurance import PensionInsuranceParser
 from parsers.pension_fund import PensionFundParser
 from parsers.trading212_statement import Trading212StatementParser
 
+
 def classify_document(text: str) -> str:
-    text_lower = text.lower()
-
-    if "trading 212" in text_lower:
-        return "trading212_statement"
-
-    if "activobank" in text_lower and "extrato" in text_lower:
-        return "bank_statement"
-
-    if "movimento recibo data movimento débito crédito saldo" in text_lower:
-        return "pension_insurance"
-
-    if "bancoinvest" in text_lower:
-        return "pension_fund"
-
-    return "unknown"
+    return DocumentClassifier.classify(text)
 
 
 def extract_document(file_path: str) -> dict:
@@ -49,7 +37,9 @@ def extract_document(file_path: str) -> dict:
         parser = parsers.get(document_type)
 
         if parser is None:
-            raise ValueError("The PDF document type is not supported.")
+            raise ValueError(
+                f"The PDF document type '{document_type}' is not supported."
+            )
 
         return {
             "documentType": document_type,
