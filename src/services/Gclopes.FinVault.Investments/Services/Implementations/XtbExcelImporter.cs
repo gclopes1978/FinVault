@@ -1,7 +1,6 @@
 ﻿using ClosedXML.Excel;
 using Gclopes.FinVault.Investments.Data.Entities;
 using Gclopes.FinVault.Investments.Extensions;
-using Gclopes.FinVault.Investments.Extensions.DependencyInjection;
 using Gclopes.FinVault.Investments.Services.Interfaces;
 
 namespace Gclopes.FinVault.Investments.Services.Implementations;
@@ -12,11 +11,12 @@ public class XtbExcelImporter : IXtbExcelImporter
         Stream xlsxStream,
         CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         using var workbook = new XLWorkbook(xlsxStream);
 
         var closedPositions = ReadClosedPositions(
             workbook.Worksheet("Closed Positions"));
-
 
         var cashOperations = ReadCashOperations(
             workbook.Worksheet("Cash Operations"));
@@ -31,52 +31,60 @@ public class XtbExcelImporter : IXtbExcelImporter
                 OpenPositions: openPositions));
     }
 
-    private static void ValidateHeaders(
-    IXLWorksheet worksheet,
-    params string[] expectedHeaders)
+    private static int ValidateHeaders(
+        IXLWorksheet worksheet,
+        params string[] expectedHeaders)
     {
-        var headerRow = worksheet.Row(5);
-
-        for (var i = 0; i < expectedHeaders.Length; i++)
+        foreach (var row in worksheet.RowsUsed())
         {
-            var actualHeader = headerRow.Cell(i + 1).GetString();
+            var matches = true;
 
-            if (!string.Equals(
-                    actualHeader,
-                    expectedHeaders[i],
-                    StringComparison.OrdinalIgnoreCase))
+            for (var i = 0; i < expectedHeaders.Length; i++)
             {
-                throw new InvalidDataException(
-                    $"Unexpected header in worksheet '{worksheet.Name}', " +
-                    $"column {i + 1}. Expected '{expectedHeaders[i]}', " +
-                    $"but found '{actualHeader}'.");
+                var actualHeader = row.Cell(i + 1).GetString().Trim();
+
+                if (!string.Equals(
+                        actualHeader,
+                        expectedHeaders[i],
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    matches = false;
+                    break;
+                }
             }
+
+            if (matches)
+                return row.RowNumber();
         }
+
+        throw new InvalidDataException(
+            $"Expected headers were not found in worksheet '{worksheet.Name}'.");
     }
 
     private static List<XtbCashOperation> ReadCashOperations(
         IXLWorksheet worksheet)
     {
-        ValidateHeaders(
-        worksheet,
-        "Type",
-        "Instrument",
-        "Ticker",
-        "Category",
-        "Time",
-        "Amount",
-        "ID",
-        "Comment",
-        "Product",
-        "Position ID");
+        var headerRow = ValidateHeaders(
+            worksheet,
+            "Type",
+            "Instrument",
+            "Ticker",
+            "Category",
+            "Time",
+            "Amount",
+            "ID",
+            "Comment",
+            "Product",
+            "Position ID");
 
         var operations = new List<XtbCashOperation>();
 
-        // Header is on row 5, data starts on row 6.
-        foreach (var row in worksheet.RowsUsed().Skip(5))
+        foreach (var row in worksheet.RowsUsed()
+                     .Where(row => row.RowNumber() > headerRow))
         {
             if (row.IsEmpty())
                 continue;
+
             var time = row.Cell(5).GetNullableString();
 
             if (time is null)
@@ -99,10 +107,11 @@ public class XtbExcelImporter : IXtbExcelImporter
 
         return operations;
     }
+
     private static List<XtbClosedPosition> ReadClosedPositions(
-    IXLWorksheet worksheet)
+        IXLWorksheet worksheet)
     {
-        ValidateHeaders(
+        var headerRow = ValidateHeaders(
             worksheet,
             "Instrument",
             "Ticker",
@@ -132,10 +141,12 @@ public class XtbExcelImporter : IXtbExcelImporter
 
         var positions = new List<XtbClosedPosition>();
 
-        foreach (var row in worksheet.RowsUsed().Skip(5))
+        foreach (var row in worksheet.RowsUsed()
+                     .Where(row => row.RowNumber() > headerRow))
         {
             if (row.IsEmpty())
                 continue;
+
             var type = row.Cell(4).GetNullableString();
 
             if (type is null)
@@ -173,10 +184,11 @@ public class XtbExcelImporter : IXtbExcelImporter
 
         return positions;
     }
+
     private static List<XtbOpenPosition> ReadOpenPositions(
-    IXLWorksheet worksheet)
+        IXLWorksheet worksheet)
     {
-        ValidateHeaders(
+        var headerRow = ValidateHeaders(
             worksheet,
             "Product",
             "Instrument/Position",
@@ -200,10 +212,12 @@ public class XtbExcelImporter : IXtbExcelImporter
 
         var positions = new List<XtbOpenPosition>();
 
-        foreach (var row in worksheet.RowsUsed().Skip(5))
+        foreach (var row in worksheet.RowsUsed()
+                     .Where(row => row.RowNumber() > headerRow))
         {
             if (row.IsEmpty())
                 continue;
+
             var type = row.Cell(5).GetNullableString();
 
             if (type is null)
