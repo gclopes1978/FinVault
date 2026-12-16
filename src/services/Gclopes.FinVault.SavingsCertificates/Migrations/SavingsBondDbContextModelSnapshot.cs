@@ -17,7 +17,7 @@ namespace Gclopes.FinVault.SavingsCertificates.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.17")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -32,8 +32,6 @@ namespace Gclopes.FinVault.SavingsCertificates.Migrations
                         .HasPrecision(18, 5)
                         .HasColumnType("decimal(18,5)");
 
-                    // FIX: Quantity is an int property; HasPrecision only applies to decimal
-                    // types and was mistakenly copy-pasted from BaseRate/UnitValue below.
                     b.Property<int>("Quantity")
                         .HasColumnType("int");
 
@@ -49,7 +47,14 @@ namespace Gclopes.FinVault.SavingsCertificates.Migrations
                         .HasPrecision(18, 5)
                         .HasColumnType("decimal(18,5)");
 
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("UserId", "SubscriptionDate");
 
                     b.ToTable("SavingsBonds", (string)null);
                 });
