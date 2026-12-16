@@ -2,52 +2,56 @@ import pdfplumber
 import re
 from decimal import Decimal, ROUND_HALF_UP
 
+
 class PensionFundParser:
     """Parses AR Banco Invest Fund-based Pension Plan (PPR) statement."""
-    
+
     @staticmethod
     def parse(pdf: pdfplumber.PDF) -> dict:
-        full_text = ""
-        for page in pdf.pages:
-            full_text += (page.extract_text() or "") + "\n"
-            
-        # Regex explanation:
-        # 1. Matches the date (YYYY-MM-DD)
-        # 2. Skips the name (.*?)
-        # 3. Captures the three numeric values (Quantity, Price, Valuation)
-        # We use re.DOTALL to ensure the regex matches even if there are newlines
-        pattern = r"(\d{4}-\d{2}-\d{2})\s+([\d\.]+,\d+)\s+([\d\.]+,\d+)\s+([\d\.]+,\d+)"
-        
-        # We search specifically for the pattern in the text
+        full_text = "\n".join(
+            page.extract_text() or ""
+            for page in pdf.pages
+        )
+
+        # Accept both comma and dot as decimal separators.
+        number = r"\d{1,3}(?:\.\d{3})*(?:,\d+)|\d+(?:\.\d+)?"
+
+        pattern = (
+            rf"(\d{{4}}-\d{{2}}-\d{{2}})\s+"
+            rf"({number})\s+({number})\s+({number})"
+        )
+
         match = re.search(pattern, full_text)
-        
+
         if not match:
-            return {"date": "Unknown", "quantity": 0.0, "price": 0.0, "valuation": 0.0}
-            
+            raise ValueError(
+                "No valid pension fund movement was found in the PDF."
+            )
+
         date_str, qty_str, price_str, val_str = match.groups()
 
-        def to_decimal(value_str) -> Decimal:
-            # Remove thousands separator (.), keep comma for decimal (,)
-            clean = value_str.replace(".", "").replace(",", ".")
-            return Decimal(clean)
+        def to_decimal(value_str: str) -> Decimal:
+            if "," in value_str:
+                value_str = value_str.replace(".", "").replace(",", ".")
+            return Decimal(value_str)
 
-        quantity_dec = to_decimal(qty_str)
-        unitPrice_dec = to_decimal(price_str)
-        valuation_dec = to_decimal(val_str)
-        
-        # Financial validation logic
-        expected_valuation = (quantity_dec * unitPrice_dec).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        
-        # We allow a small tolerance for rounding differences
-        if quantity_dec > 0 and abs(expected_valuation - valuation_dec) > Decimal("0.05"):
+        quantity = to_decimal(qty_str)
+        unit_price = to_decimal(price_str)
+        valuation = to_decimal(val_str)
+
+        expected_valuation = (
+            quantity * unit_price
+        ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+        if quantity > 0 and abs(expected_valuation - valuation) > Decimal("0.05"):
             raise ValueError(
-                f"Validation failed: Qty({quantity_dec}) * Price({unitPrice_dec}) "
-                f"= {expected_valuation}, but Valuation in PDF is {valuation_dec}."
+                f"Validation failed: Qty({quantity}) * Price({unit_price}) "
+                f"= {expected_valuation}, but Valuation in PDF is {valuation}."
             )
 
         return {
             "Date": date_str,
-            "Quantity": float(quantity_dec),
-            "UnitPrice": float(unitPrice_dec),
-            "Valuation": float(valuation_dec)
+            "Quantity": float(quantity),
+            "UnitPrice": float(unit_price),
+            "Valuation": float(valuation)
         }
