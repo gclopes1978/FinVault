@@ -17,7 +17,7 @@ namespace Gclopes.FinVault.Investments.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -75,6 +75,145 @@ namespace Gclopes.FinVault.Investments.Migrations
                     b.ToTable("Positions");
                 });
 
+            modelBuilder.Entity("Gclopes.FinVault.Investments.Data.Entities.Trading212CashTransaction", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Amount")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Time")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<int>("Trading212PdfStatementId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Type")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.HasKey("UserId", "Id");
+
+                    b.HasIndex("Trading212PdfStatementId", "UserId");
+
+                    b.HasIndex("UserId", "Time");
+
+                    b.HasIndex("UserId", "Trading212PdfStatementId");
+
+                    b.ToTable("Trading212CashTransactions");
+                });
+
+            modelBuilder.Entity("Gclopes.FinVault.Investments.Data.Entities.Trading212CryptoCashTransaction", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Amount")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Time")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<int>("Trading212PdfStatementId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Type")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.HasKey("Id", "UserId");
+
+                    b.HasIndex("Trading212PdfStatementId", "UserId");
+
+                    b.HasIndex("UserId", "Time");
+
+                    b.HasIndex("UserId", "Trading212PdfStatementId");
+
+                    b.ToTable("Trading212CryptoCashTransactions");
+                });
+
+            modelBuilder.Entity("Gclopes.FinVault.Investments.Data.Entities.Trading212CryptoPosition", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("AssetName")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("AssetSymbol")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CurrentPrice")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("OpenPrice")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Quantity")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("Trading212PdfStatementId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UnrealizedProfitLoss")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Value")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.HasKey("Id", "UserId");
+
+                    b.HasIndex("Trading212PdfStatementId", "UserId");
+
+                    b.HasIndex("UserId", "AssetSymbol");
+
+                    b.HasIndex("UserId", "Trading212PdfStatementId");
+
+                    b.ToTable("Trading212CryptoPositions");
+                });
+
             modelBuilder.Entity("Gclopes.FinVault.Investments.Data.Entities.Trading212CryptoTransaction", b =>
                 {
                     b.Property<int>("Id")
@@ -87,56 +226,121 @@ namespace Gclopes.FinVault.Investments.Migrations
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<string>("AssetName")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
                     b.Property<string>("AssetSymbol")
-                        .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
 
-                    b.Property<DateTime>("CreatedAt")
+                    b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Direction")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("nvarchar(16)");
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("ExecutionDate")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
 
                     b.Property<string>("ExecutionId")
-                        .IsRequired()
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
 
-                    b.Property<decimal>("ExecutionPrice")
-                        .HasPrecision(18, 8)
-                        .HasColumnType("decimal(18,8)");
+                    b.Property<string>("ExecutionPrice")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
                     b.Property<string>("OrderId")
-                        .IsRequired()
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
 
-                    b.Property<decimal>("Quantity")
-                        .HasPrecision(18, 8)
-                        .HasColumnType("decimal(18,8)");
+                    b.Property<string>("Quantity")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
-                    b.Property<decimal>("RealizedProfitLoss")
-                        .HasPrecision(18, 8)
-                        .HasColumnType("decimal(18,8)");
+                    b.Property<string>("RealizedProfitLoss")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
-                    b.Property<DateTime>("Time")
-                        .HasColumnType("datetime2");
+                    b.Property<int>("Trading212PdfStatementId")
+                        .HasColumnType("int");
 
-                    b.Property<decimal>("Value")
-                        .HasPrecision(18, 8)
-                        .HasColumnType("decimal(18,8)");
+                    b.Property<string>("Value")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
                     b.HasKey("Id", "UserId");
 
-                    b.HasIndex("UserId", "ExecutionId")
-                        .IsUnique();
+                    b.HasIndex("Trading212PdfStatementId", "UserId");
 
-                    b.HasIndex("UserId", "Time");
+                    b.HasIndex("UserId", "ExecutionDate");
+
+                    b.HasIndex("UserId", "ExecutionId");
+
+                    b.HasIndex("UserId", "OrderId");
+
+                    b.HasIndex("UserId", "Trading212PdfStatementId");
 
                     b.ToTable("Trading212CryptoTransactions");
+                });
+
+            modelBuilder.Entity("Gclopes.FinVault.Investments.Data.Entities.Trading212Dividend", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AmountPerShare")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("EligibleAssets")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ExchangeRate")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Instrument")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Isin")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("IssuerCountry")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PaymentDate")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TotalAccountCurrency")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TotalInstrumentCurrency")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Trading212PdfStatementId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("WithholdingTax")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("WithholdingTaxRate")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Trading212Dividends");
                 });
 
             modelBuilder.Entity("Gclopes.FinVault.Investments.Data.Entities.Trading212PdfStatement", b =>
@@ -171,6 +375,75 @@ namespace Gclopes.FinVault.Investments.Migrations
                     b.ToTable("Trading212PdfStatements");
                 });
 
+            modelBuilder.Entity("Gclopes.FinVault.Investments.Data.Entities.Trading212Position", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AccountCurrencyReturn")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("AccountCurrencyValue")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("AveragePrice")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CurrentPrice")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("ExchangeRate")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Instrument")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("InstrumentCurrencyReturn")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("InstrumentCurrencyValue")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Isin")
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)");
+
+                    b.Property<string>("Quantity")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("Trading212PdfStatementId")
+                        .HasColumnType("int");
+
+                    b.HasKey("UserId", "Id");
+
+                    b.HasIndex("Trading212PdfStatementId", "UserId");
+
+                    b.HasIndex("UserId", "Isin");
+
+                    b.HasIndex("UserId", "Trading212PdfStatementId");
+
+                    b.ToTable("Trading212Positions");
+                });
+
             modelBuilder.Entity("Gclopes.FinVault.Investments.Data.Entities.Trading212Transaction", b =>
                 {
                     b.Property<string>("UserId")
@@ -183,100 +456,85 @@ namespace Gclopes.FinVault.Investments.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Action")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
-
-                    b.Property<DateTime>("CreatedAt")
+                    b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
 
-                    b.Property<decimal>("CurrencyConversionFee")
-                        .HasPrecision(18, 8)
-                        .HasColumnType("decimal(18,8)");
-
-                    b.Property<string>("CurrencyCurrencyConversionFee")
-                        .IsRequired()
-                        .HasMaxLength(3)
-                        .HasColumnType("nvarchar(3)");
-
-                    b.Property<string>("CurrencyPricePerShare")
-                        .IsRequired()
-                        .HasMaxLength(3)
-                        .HasColumnType("nvarchar(3)");
-
-                    b.Property<string>("CurrencyStampDutyReserveTax")
-                        .IsRequired()
-                        .HasMaxLength(3)
-                        .HasColumnType("nvarchar(3)");
-
-                    b.Property<string>("CurrencyTotal")
-                        .IsRequired()
-                        .HasMaxLength(3)
-                        .HasColumnType("nvarchar(3)");
-
-                    b.Property<string>("CurrencyWithholdingTax")
-                        .IsRequired()
-                        .HasMaxLength(3)
-                        .HasColumnType("nvarchar(3)");
-
-                    b.Property<decimal>("ExchangeRate")
-                        .HasPrecision(18, 8)
-                        .HasColumnType("decimal(18,8)");
-
-                    b.Property<string>("Isin")
-                        .IsRequired()
-                        .HasMaxLength(12)
-                        .HasColumnType("nvarchar(12)");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(256)
-                        .HasColumnType("nvarchar(256)");
-
-                    b.Property<string>("Notes")
-                        .HasMaxLength(1024)
-                        .HasColumnType("nvarchar(1024)");
-
-                    b.Property<decimal>("NumberOfShares")
-                        .HasPrecision(18, 8)
-                        .HasColumnType("decimal(18,8)");
-
-                    b.Property<decimal>("PricePerShare")
-                        .HasPrecision(18, 8)
-                        .HasColumnType("decimal(18,8)");
-
-                    b.Property<decimal>("StampDutyReserveTax")
-                        .HasPrecision(18, 8)
-                        .HasColumnType("decimal(18,8)");
-
-                    b.Property<string>("T212Id")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<string>("Ticker")
-                        .IsRequired()
+                    b.Property<string>("Direction")
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
 
-                    b.Property<DateTime>("Time")
-                        .HasColumnType("datetime2");
+                    b.Property<string>("ExchangeAndGovernmentTaxes")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
-                    b.Property<decimal>("Total")
-                        .HasPrecision(18, 8)
-                        .HasColumnType("decimal(18,8)");
+                    b.Property<string>("ExchangeFee")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
-                    b.Property<decimal>("WithholdingTax")
-                        .HasPrecision(18, 8)
-                        .HasColumnType("decimal(18,8)");
+                    b.Property<string>("ExchangeRate")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("ExecutionDate")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("ExecutionPrice")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("ExecutionValue")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("ExecutionVenue")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("FinalValue")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Instrument")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("Isin")
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)");
+
+                    b.Property<string>("OrderId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("OrderType")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("Quantity")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("ReturnValue")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Session")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("Trading212PdfStatementId")
+                        .HasColumnType("int");
 
                     b.HasKey("UserId", "Id");
 
-                    b.HasIndex("UserId", "T212Id")
-                        .IsUnique();
+                    b.HasIndex("Trading212PdfStatementId", "UserId");
 
-                    b.HasIndex("UserId", "Time");
+                    b.HasIndex("UserId", "ExecutionDate");
+
+                    b.HasIndex("UserId", "OrderId");
+
+                    b.HasIndex("UserId", "Trading212PdfStatementId");
 
                     b.ToTable("Trading212Transactions");
                 });
@@ -639,6 +897,62 @@ namespace Gclopes.FinVault.Investments.Migrations
                     b.HasIndex("UserId", "TransactionDate");
 
                     b.ToTable("XtbTransactions");
+                });
+
+            modelBuilder.Entity("Gclopes.FinVault.Investments.Data.Entities.Trading212CashTransaction", b =>
+                {
+                    b.HasOne("Gclopes.FinVault.Investments.Data.Entities.Trading212PdfStatement", null)
+                        .WithMany()
+                        .HasForeignKey("Trading212PdfStatementId", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Gclopes.FinVault.Investments.Data.Entities.Trading212CryptoCashTransaction", b =>
+                {
+                    b.HasOne("Gclopes.FinVault.Investments.Data.Entities.Trading212PdfStatement", null)
+                        .WithMany()
+                        .HasForeignKey("Trading212PdfStatementId", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Gclopes.FinVault.Investments.Data.Entities.Trading212CryptoPosition", b =>
+                {
+                    b.HasOne("Gclopes.FinVault.Investments.Data.Entities.Trading212PdfStatement", null)
+                        .WithMany()
+                        .HasForeignKey("Trading212PdfStatementId", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Gclopes.FinVault.Investments.Data.Entities.Trading212CryptoTransaction", b =>
+                {
+                    b.HasOne("Gclopes.FinVault.Investments.Data.Entities.Trading212PdfStatement", null)
+                        .WithMany()
+                        .HasForeignKey("Trading212PdfStatementId", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Gclopes.FinVault.Investments.Data.Entities.Trading212Position", b =>
+                {
+                    b.HasOne("Gclopes.FinVault.Investments.Data.Entities.Trading212PdfStatement", null)
+                        .WithMany()
+                        .HasForeignKey("Trading212PdfStatementId", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Gclopes.FinVault.Investments.Data.Entities.Trading212Transaction", b =>
+                {
+                    b.HasOne("Gclopes.FinVault.Investments.Data.Entities.Trading212PdfStatement", "Trading212PdfStatement")
+                        .WithMany()
+                        .HasForeignKey("Trading212PdfStatementId", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Trading212PdfStatement");
                 });
 #pragma warning restore 612, 618
         }
