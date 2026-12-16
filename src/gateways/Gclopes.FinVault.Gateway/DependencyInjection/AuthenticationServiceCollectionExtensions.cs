@@ -68,7 +68,7 @@ public static class AuthenticationServiceCollectionExtensions
             });
 
         services.AddAuthorizationBuilder()
-            .AddPolicy("Default", policy =>
+            .AddPolicy("FinVaultDefault", policy =>
             {
                 policy.RequireAuthenticatedUser();
             });
