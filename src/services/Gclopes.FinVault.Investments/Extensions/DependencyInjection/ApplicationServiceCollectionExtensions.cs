@@ -1,4 +1,5 @@
 ﻿using Gclopes.FinVault.Investments.Services.Implementations;
+using Gclopes.FinVault.Investments.Services.Implementations.Trading212;
 using Gclopes.FinVault.Investments.Services.Interfaces;
 
 namespace Gclopes.FinVault.Investments.Extensions.DependencyInjection;
@@ -15,8 +16,12 @@ public static class ApplicationServiceCollectionExtensions
         this IServiceCollection services)
     {
         services.AddScoped<IInvestmentsService, InvestmentsService>();
-
+        services.AddScoped<IPortfolioService, PortfolioService>();
+        services.AddScoped<IPortfolioHistoryService, PortfolioHistoryService>();
         services.AddScoped<IXtbExcelImporter, XtbExcelImporter>();
+        services.AddScoped<IXtbImportService, XtbImportService>();
+        services.AddScoped<Trading212StatementPersistence>();
+        services.AddScoped<ITrading212ImportService, Trading212ImportService>();
 
         return services;
     }
