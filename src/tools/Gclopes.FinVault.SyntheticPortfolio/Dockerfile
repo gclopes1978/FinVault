@@ -7,7 +7,7 @@ COPY src/ src/
 RUN dotnet publish src/tools/Gclopes.FinVault.SyntheticPortfolio/Gclopes.FinVault.SyntheticPortfolio.csproj \
     -c Release -o /app/publish /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/runtime:10.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     python3 python3-pip python3-venv poppler-utils \
