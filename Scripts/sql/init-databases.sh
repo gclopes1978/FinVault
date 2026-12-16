@@ -26,7 +26,15 @@ reject_quote() {
 
 run_sql() {
   # $1 = database, $2 = T-SQL batch
-  "$SQLCMD" -S "$SERVER" -U sa -C -b -d "$1" -Q "$2"
+  local database="$1"
+  local query="$2"
+
+  if [ "$database" = "master" ]; then
+    "$SQLCMD" -S "$SERVER" -U sa -C -b -d master -Q "$query"
+  else
+    "$SQLCMD" -S "$SERVER" -U sa -C -b -d master \
+      -Q "USE [$database]; $query"
+  fi
 }
 
 ensure_database() {
