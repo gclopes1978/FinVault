@@ -1,5 +1,4 @@
-﻿using MassTransit;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Gclopes.FinVault.DocumentIngestion.Data;
@@ -15,7 +14,6 @@ namespace Gclopes.FinVault.DocumentIngestion.Controllers;
 [Route("api/document")]
 [Authorize]
 public class DocumentController(
-    IPublishEndpoint publishEndpoint,
     IPdfProcessingQueuePublisher pdfProcessingQueuePublisher,
     DocumentIngestionDbContext dbContext,
     IHubContext<DocumentProcessingHub> hubContext,
@@ -68,10 +66,6 @@ public class DocumentController(
             UploadedAt = uploadedAt
         });
         await dbContext.SaveChangesAsync();
-
-        // Publish event to RabbitMQ via MassTransit (kept for future consumers / audit trail)
-        var eventMessage = new DocumentUploadedEvent(documentId, filePath, Guid.NewGuid(), uploadedAt);
-        await publishEndpoint.Publish(eventMessage);
 
         // Bridge into the raw queue the PdfParser Python service actually consumes from, carrying
         // the same documentId so it is forwarded downstream as sourceDocumentId and reported back
